@@ -6207,6 +6207,12 @@ public class AudioManager {
      * The audio output device code for HDMI */
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_HDMI = AudioSystem.DEVICE_OUT_HDMI;
+//-----------------------rk code----------
+    /** @hide
+     * The audio output device code for another HDMI */
+    @UnsupportedAppUsage
+    public static final int DEVICE_OUT_HDMI_1 = AudioSystem.DEVICE_OUT_HDMI_1;
+//---------------------------------------
     /** @hide
      * The audio output device code for an analog wired headset attached via a
      *  docking station
@@ -6253,6 +6259,12 @@ public class AudioManager {
      * The audio output device code for S/PDIF digital connection.
      */
     public static final int DEVICE_OUT_SPDIF = AudioSystem.DEVICE_OUT_SPDIF;
+//-----------------------rk code----------
+    /** @hide
+     * The audio output device code for another S/PDIF digital connection.
+     */
+    public static final int DEVICE_OUT_SPDIF_1 = AudioSystem.DEVICE_OUT_SPDIF_1;
+//----------------------------------------
     /** @hide
      * The audio output device code for built-in FM transmitter.
      */

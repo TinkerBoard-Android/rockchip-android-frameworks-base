@@ -1055,6 +1055,10 @@ public class AudioSystem
     public static final int DEVICE_OUT_AUX_DIGITAL = 0x400;
     /** @hide */
     public static final int DEVICE_OUT_HDMI = DEVICE_OUT_AUX_DIGITAL;
+//-----------------------rk code----------
+    /** @hide */
+    public static final int DEVICE_OUT_HDMI_1 = 0x401;
+//----------------------------------------
     /** @hide */
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_ANLG_DOCK_HEADSET = 0x800;
@@ -1081,6 +1085,10 @@ public class AudioSystem
     public static final int DEVICE_OUT_HDMI_EARC = 0x40001;
     /** @hide */
     public static final int DEVICE_OUT_SPDIF = 0x80000;
+//-----------------------rk code----------
+    /** @hide */
+    public static final int DEVICE_OUT_SPDIF_1 = 0x80001;
+//----------------------------------------
     /** @hide */
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_FM = 0x100000;
@@ -1150,6 +1158,9 @@ public class AudioSystem
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_HDMI);
+//-----------------------rk code----------
+        DEVICE_OUT_ALL_SET.add(DEVICE_OUT_HDMI_1);
+//----------------------------------------
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_ANLG_DOCK_HEADSET);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_DGTL_DOCK_HEADSET);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_USB_ACCESSORY);
@@ -1160,6 +1171,9 @@ public class AudioSystem
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_HDMI_ARC);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_HDMI_EARC);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_SPDIF);
+//-----------------------rk code----------
+        DEVICE_OUT_ALL_SET.add(DEVICE_OUT_SPDIF_1);
+//----------------------------------------
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_FM);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_AUX_LINE);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_SPEAKER_SAFE);
@@ -1455,6 +1469,9 @@ public class AudioSystem
     /** @hide */ public static final String DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER_NAME = "bt_a2dp_spk";
     /** @hide */ public static final String DEVICE_OUT_AUX_DIGITAL_NAME = "aux_digital";
     /** @hide */ public static final String DEVICE_OUT_HDMI_NAME = "hdmi";
+//-----------------------rk code----------
+    /** @hide */ public static final String DEVICE_OUT_HDMI1_NAME = "hdmi1";
+//----------------------------------------
     /** @hide */ public static final String DEVICE_OUT_ANLG_DOCK_HEADSET_NAME = "analog_dock";
     /** @hide */ public static final String DEVICE_OUT_DGTL_DOCK_HEADSET_NAME = "digital_dock";
     /** @hide */ public static final String DEVICE_OUT_USB_ACCESSORY_NAME = "usb_accessory";
@@ -1465,6 +1482,9 @@ public class AudioSystem
     /** @hide */ public static final String DEVICE_OUT_HDMI_ARC_NAME = "hdmi_arc";
     /** @hide */ public static final String DEVICE_OUT_HDMI_EARC_NAME = "hdmi_earc";
     /** @hide */ public static final String DEVICE_OUT_SPDIF_NAME = "spdif";
+//-----------------------rk code----------
+    /** @hide */ public static final String DEVICE_OUT_SPDIF1_NAME = "spdif1";
+//----------------------------------------
     /** @hide */ public static final String DEVICE_OUT_FM_NAME = "fm_transmitter";
     /** @hide */ public static final String DEVICE_OUT_AUX_LINE_NAME = "aux_line";
     /** @hide */ public static final String DEVICE_OUT_SPEAKER_SAFE_NAME = "speaker_safe";
@@ -1536,6 +1556,10 @@ public class AudioSystem
             return DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER_NAME;
         case DEVICE_OUT_HDMI:
             return DEVICE_OUT_HDMI_NAME;
+//-----------------------rk code----------
+        case DEVICE_OUT_HDMI_1:
+            return DEVICE_OUT_HDMI1_NAME;
+//----------------------------------------
         case DEVICE_OUT_ANLG_DOCK_HEADSET:
             return DEVICE_OUT_ANLG_DOCK_HEADSET_NAME;
         case DEVICE_OUT_DGTL_DOCK_HEADSET:
@@ -1556,6 +1580,10 @@ public class AudioSystem
             return DEVICE_OUT_HDMI_EARC_NAME;
         case DEVICE_OUT_SPDIF:
             return DEVICE_OUT_SPDIF_NAME;
+//-----------------------rk code----------
+        case DEVICE_OUT_SPDIF_1:
+            return DEVICE_OUT_SPDIF1_NAME;
+//----------------------------------------
         case DEVICE_OUT_FM:
             return DEVICE_OUT_FM_NAME;
         case DEVICE_OUT_AUX_LINE:
