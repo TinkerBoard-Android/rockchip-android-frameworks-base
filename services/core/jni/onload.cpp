@@ -76,6 +76,9 @@ int register_android_server_am_PhantomProcessList(JNIEnv* env);
 
 // Note: Consider adding new JNI entrypoints for optional services to
 // LazyJniRegistrar instead, and relying on lazy registration.
+ //-----rk-code-----
+int register_com_android_server_RKBoxManagementService(JNIEnv* env);
+ //-----------------
 };
 
 using namespace android;
@@ -141,5 +144,8 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
     register_android_server_display_smallAreaDetectionController(env);
     register_com_android_server_accessibility_BrailleDisplayConnection(env);
     register_android_server_am_PhantomProcessList(env);
+    //-----rk-code-----
+    register_com_android_server_RKBoxManagementService(env);
+    //-----------------
     return JNI_VERSION_1_4;
 }
