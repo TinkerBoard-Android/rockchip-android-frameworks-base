@@ -46,7 +46,10 @@ import android.view.SurfaceControl;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.display.feature.DisplayManagerFlags;
-
+//----rk-code------
+import android.os.SystemProperties;
+import android.util.Slog;
+//-----------------
 /**
  * Manages content recording for a particular {@link DisplayContent}.
  */
@@ -615,18 +618,37 @@ final class ContentRecorder implements WindowContainerListener {
                 recordedContentBounds.height(), mDisplayContent.getDisplayId(),
                 mDisplayContent.getConfiguration().screenWidthDp,
                 mDisplayContent.getConfiguration().screenHeightDp, surfaceSize.x, surfaceSize.y);
-
-        transaction
-                // Crop the area to capture to exclude the 'extra' wallpaper that is used
-                // for parallax (b/189930234).
-                .setWindowCrop(mRecordedSurface, recordedContentBounds.width(),
-                        recordedContentBounds.height())
-                // Scale the root mirror SurfaceControl, based upon the size difference between the
-                // source (DisplayArea to capture) and output (surface the app reads images from).
-                .setMatrix(mRecordedSurface, scale.x, 0 /* dtdx */, 0 /* dtdy */, scale.y)
-                // Position needs to be updated when the mirrored DisplayArea has changed, since
-                // the content will no longer be centered in the output surface.
-                .setPosition(mRecordedSurface, shiftedX /* x */, shiftedY /* y */);
+        //------rk-code---------
+        String mPhysicalDisplayId = mDisplayContent.getDisplayInfo().uniqueId.split(":")[1];
+        String property = "persist.sys.rotation.efull-" + mPhysicalDisplayId;
+        if (SystemProperties.getBoolean(property, false)) {
+            float scaleX = surfaceSize.x / (float)recordedContentBounds.width();
+            float scaleY = surfaceSize.y / (float)recordedContentBounds.height();
+            transaction
+                    // Crop the area to capture to exclude the 'extra' wallpaper that is used
+                    // for parallax (b/189930234).
+                    .setWindowCrop(mRecordedSurface, recordedContentBounds.width(),
+                            recordedContentBounds.height())
+                    // Scale the root mirror SurfaceControl, based upon the size difference between the
+                    // source (DisplayArea to capture) and output (surface the app reads images from).
+                    .setMatrix(mRecordedSurface, scaleX, 0 /* dtdx */, 0 /* dtdy */, scaleY)
+                    .setPosition(mRecordedSurface, 0 /* x */, 0 /* y */);
+	    } else {
+        //----------------------
+            transaction
+                    // Crop the area to capture to exclude the 'extra' wallpaper that is used
+                    // for parallax (b/189930234).
+                    .setWindowCrop(mRecordedSurface, recordedContentBounds.width(),
+                            recordedContentBounds.height())
+                    // Scale the root mirror SurfaceControl, based upon the size difference between the
+                    // source (DisplayArea to capture) and output (surface the app reads images from).
+                    .setMatrix(mRecordedSurface, scale.x, 0 /* dtdx */, 0 /* dtdy */, scale.y)
+                    // Position needs to be updated when the mirrored DisplayArea has changed, since
+                    // the content will no longer be centered in the output surface.
+                    .setPosition(mRecordedSurface, shiftedX /* x */, shiftedY /* y */);
+	//------rk-code---------
+	}
+	//----------------------
         mLastRecordedBounds = new Rect(recordedContentBounds);
         mLastConsumingSurfaceSize.x = surfaceSize.x;
         mLastConsumingSurfaceSize.y = surfaceSize.y;

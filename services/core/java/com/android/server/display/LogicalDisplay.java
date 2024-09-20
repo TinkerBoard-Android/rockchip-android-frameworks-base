@@ -26,6 +26,9 @@ import android.annotation.Nullable;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManagerInternal;
+//----rk-code------
+import android.os.SystemProperties;
+//-----------------
 import android.util.ArraySet;
 import android.util.SparseArray;
 import android.view.Display;
@@ -582,6 +585,31 @@ final class LogicalDisplay {
             mBaseDisplayInfo.thermalRefreshRateThrottling = mThermalRefreshRateThrottling;
             mBaseDisplayInfo.thermalBrightnessThrottlingDataId = mThermalBrightnessThrottlingDataId;
             mBaseDisplayInfo.canHostTasks = mCanHostTasks;
+
+            //----rk-code------
+            if(SystemProperties.get("ro.board.platform").equals("rk356x") || SystemProperties.get("ro.board.platform").equals("rk3588") || SystemProperties.get("ro.board.platform").equals("rk3576")) {
+                if (deviceInfo.type == Display.TYPE_EXTERNAL) {
+                    String mPhysicalDisplayId = deviceInfo.uniqueId.split(":")[1];
+                    String property = "persist.sys.rotation.einit-" + mPhysicalDisplayId;
+                    if (SystemProperties.getInt(property, 0) % 2 != 0) {
+                        mBaseDisplayInfo.appWidth = deviceInfo.height;
+                        mBaseDisplayInfo.appHeight = deviceInfo.width;
+                        mBaseDisplayInfo.logicalWidth = deviceInfo.height;
+                        mBaseDisplayInfo.logicalHeight = deviceInfo.width;
+                    }
+                }
+            }else{
+                if(deviceInfo.type==Display.TYPE_EXTERNAL) {
+                    if (SystemProperties.getInt("persist.sys.rotation.einit", 0) % 2 != 0) {
+                        mBaseDisplayInfo.appWidth = deviceInfo.height;
+                        mBaseDisplayInfo.appHeight = deviceInfo.width;
+                        mBaseDisplayInfo.logicalWidth = deviceInfo.height;
+                        mBaseDisplayInfo.logicalHeight = deviceInfo.width;
+                    }
+                }
+            }
+            //----------------
+
 
             mPrimaryDisplayDeviceInfo = deviceInfo;
             mInfo.set(null);
