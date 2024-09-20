@@ -34,6 +34,9 @@ static struct {
     jclass clazz;
 
     jfieldID displayId;
+    //---------rk-code----------
+    jfieldID mirrorDisplayId;
+    //--------------------------
     jfieldID isActive;
     jfieldID orientation;
     jfieldID logicalFrame;
@@ -66,6 +69,9 @@ status_t android_hardware_display_DisplayViewport_toNative(JNIEnv* env, jobject 
     viewport->orientation = static_cast<ui::Rotation>(orientation);
     viewport->deviceWidth = env->GetIntField(viewportObj, gDisplayViewportClassInfo.deviceWidth);
     viewport->deviceHeight = env->GetIntField(viewportObj, gDisplayViewportClassInfo.deviceHeight);
+    //---------rk-code----------
+    viewport->mirrorDisplayId = env->GetIntField(viewportObj, gDisplayViewportClassInfo.mirrorDisplayId);
+    //--------------------------
 
     jstring uniqueId =
             jstring(env->GetObjectField(viewportObj, gDisplayViewportClassInfo.uniqueId));
@@ -107,6 +113,11 @@ int register_android_hardware_display_DisplayViewport(JNIEnv* env) {
 
     gDisplayViewportClassInfo.displayId = GetFieldIDOrDie(env,
             gDisplayViewportClassInfo.clazz, "displayId", "I");
+
+    //---------rk-code----------
+    gDisplayViewportClassInfo.mirrorDisplayId = GetFieldIDOrDie(env,
+            gDisplayViewportClassInfo.clazz, "mirrorDisplayId", "I");
+    //--------------------------
 
     gDisplayViewportClassInfo.isActive =
             GetFieldIDOrDie(env, gDisplayViewportClassInfo.clazz, "isActive", "Z");
