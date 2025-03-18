@@ -285,6 +285,10 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
     private float mTransitionToFullShadeProgress = 0f;
     private final NotificationListContainer mNotifListContainer;
 
+    //----rk-code----
+    private static final String SHOW_STATUS_BAR="android.intent.action.SHOW_STATUS_BAR";
+    //---------------
+
     private final KeyguardStateController.Callback mKeyguardStateControllerCallback =
             new KeyguardStateController.Callback() {
                 @Override
@@ -1468,6 +1472,9 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
+        //----rk-code----
+        filter.addAction(SHOW_STATUS_BAR);
+        //---------------
         mBroadcastDispatcher.registerReceiver(mBroadcastReceiver, filter, null, UserHandle.ALL);
     }
 
@@ -1962,7 +1969,12 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
                 }
                 finishBarAnimations();
                 mNotificationsController.resetUserExpandedStates();
+                //}
+                //----rk-code----
+            }else if(SHOW_STATUS_BAR.equals(action)){
+                mStatusBarWindowControllerStore.getDefaultDisplay().setForceStatusBarVisible(true);
             }
+            //---------------
             Trace.endSection();
         }
     };

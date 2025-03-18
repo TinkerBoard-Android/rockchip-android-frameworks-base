@@ -26,7 +26,9 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
-
+//----rk-code----
+import android.util.Slog;
+//---------------
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.plugins.PluginManager;
@@ -92,10 +94,19 @@ public class NotificationListener extends NotificationListenerWithPlugins implem
     /** Registers a listener that's notified when notifications are added/removed/etc. */
     public void addNotificationHandler(NotificationHandler handler) {
         if (mNotificationHandlers.contains(handler)) {
+            //----rk-code----
+            Slog.d(TAG,"Listener is already added",new Throwable());
+            //---------------
             throw new IllegalArgumentException("Listener is already added");
         }
         mNotificationHandlers.add(handler);
     }
+
+    //----rk-code----
+    public void removeNotificationHandler(NotificationHandler handler){
+        mNotificationHandlers.remove(handler);
+    }
+    //---------------
 
     @Override
     public void onListenerConnected() {

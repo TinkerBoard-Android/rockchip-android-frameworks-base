@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/*
+ * Copyright (C) 2025 The Rockchip Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+-->
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+    <string name="wifi_setting">无线网络</string>
+    <string name="bt_setting">蓝牙</string>
+    <string name="pc_mode_setting">电脑模式</string>
+    <string name="clock_setting">时钟</string>
+    <string name="airplane_mode_setting">飞行模式</string>
+    <string name="no_notifications">没有通知</string>
+    <string name="notifications_title">通知</string>
+    <string name="clear_all_button_text">全部清除</string>
+    <string name="pin_to_dock">固定到任务栏</string>
+    <string name="unpin_from_dock">取消固定</string>
+    <string name="pc_mode_title">电脑模式</string>
+    </resources>

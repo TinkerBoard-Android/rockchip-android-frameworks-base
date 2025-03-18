@@ -84,6 +84,9 @@ import android.app.ResourcesManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
+//----rk-code----
+import android.graphics.BitmapFactory;
+//---------------
 import android.graphics.Insets;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
@@ -150,6 +153,11 @@ import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+//----rk-code----
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+//---------------
 /**
  * The policy that provides the basic behaviors and states of a display to show UI.
  */
@@ -368,12 +376,25 @@ public class DisplayPolicy {
     private static final int MSG_ENABLE_POINTER_LOCATION = 4;
     private static final int MSG_DISABLE_POINTER_LOCATION = 5;
 
+    //----rk-code----
+    private static final int MSG_DISABLE_PC_MODE = 6;
+    private static final int MSG_ENABLE_PC_MODE = 7;
+    private static final int MSG_HIDE_PC_MODE=8;
+    //--------------
+
     private final GestureNavigationSettingsObserver mGestureNavigationSettingsObserver;
 
     private final WindowManagerInternal.AppTransitionListener mAppTransitionListener;
 
     private final ForceShowNavBarSettingsObserver mForceShowNavBarSettingsObserver;
     private boolean mForceShowNavigationBarEnabled;
+
+    //----rk-code----
+    private ImageView mPCModeEnterImage;
+    private ImageView mPCModeExitImage;
+    private LinearLayout mPCModeEnterLayout;
+    private LinearLayout mPCModeExitLayout;
+    //---------------
 
     private class PolicyHandler extends Handler {
 
@@ -390,6 +411,19 @@ public class DisplayPolicy {
                 case MSG_DISABLE_POINTER_LOCATION:
                     disablePointerLocation();
                     break;
+                //----rk-code----
+                case MSG_ENABLE_PC_MODE:
+                    showPCModeEnabled(true);
+                    mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_HIDE_PC_MODE,true),2000);
+                    break;
+                case MSG_DISABLE_PC_MODE:
+                    showPCModeEnabled(false);
+                    mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_HIDE_PC_MODE,false),2000);
+                    break;
+                case MSG_HIDE_PC_MODE:
+                    hidePCModeEnabled((boolean)msg.obj);
+                    break;
+                //---------------
             }
         }
     }
@@ -678,6 +712,18 @@ public class DisplayPolicy {
         mForceShowNavBarSettingsObserver.setOnChangeRunnable(this::updateForceShowNavBarSettings);
         mForceShowNavigationBarEnabled = mForceShowNavBarSettingsObserver.isEnabled();
         mHandler.post(mForceShowNavBarSettingsObserver::register);
+
+        //----rk-code----
+        mPCModeEnterLayout=new LinearLayout(mContext);
+        mPCModeEnterImage=new ImageView(mContext);
+        mPCModeEnterImage.setImageBitmap(BitmapFactory.decodeFile("vendor/media/pc_mode_enter.png"));
+        mPCModeEnterLayout.addView(mPCModeEnterImage,new LinearLayout.LayoutParams(MATCH_PARENT,MATCH_PARENT));
+
+        mPCModeExitLayout = new LinearLayout(mContext);
+        mPCModeExitImage=new ImageView(mContext);
+        mPCModeExitImage.setImageBitmap(BitmapFactory.decodeFile("vendor/media/pc_mode_exit.png"));
+        mPCModeExitLayout.addView(mPCModeExitImage,new LinearLayout.LayoutParams(MATCH_PARENT,MATCH_PARENT));
+        //---------------
     }
 
     private void updateForceShowNavBarSettings() {
@@ -3037,6 +3083,43 @@ public class DisplayPolicy {
         mHandler.sendEmptyMessage(pointerLocationEnabled
                 ? MSG_ENABLE_POINTER_LOCATION : MSG_DISABLE_POINTER_LOCATION);
     }
+
+    //----rk-code----
+    public void setPCModeEnabled(boolean enable){
+        mHandler.sendEmptyMessage(enable ? MSG_ENABLE_PC_MODE:MSG_DISABLE_PC_MODE);
+    }
+
+    private void showPCModeEnabled(boolean enable){
+        final WindowManager.LayoutParams lp = new WindowManager.LayoutParams();
+        lp.type = WindowManager.LayoutParams.TYPE_SECURE_SYSTEM_OVERLAY;
+        lp.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        lp.privateFlags |= LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
+        lp.setFitInsetsTypes(0);
+        lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if (ActivityManager.isHighEndGfx()) {
+            lp.flags |= WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+            lp.privateFlags |=
+                    WindowManager.LayoutParams.PRIVATE_FLAG_FORCE_HARDWARE_ACCELERATED;
+        }
+        //lp.format = PixelFormat.TRANSPARENT;
+        lp.setTitle("PCMode-display-" + (enable ? "enter":"exit"));
+        lp.inputFeatures |= WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL;
+        final WindowManager wm = mContext.getSystemService(WindowManager.class);
+        lp.width= LayoutParams.MATCH_PARENT;
+        lp.height=LayoutParams.MATCH_PARENT;
+        lp.windowAnimations=com.android.internal.R.style.Animation_Toast;
+        wm.addView(enable ? mPCModeEnterLayout:mPCModeExitLayout, lp);
+
+    }
+
+    private void hidePCModeEnabled(boolean enable){
+        final WindowManager wm = mContext.getSystemService(WindowManager.class);
+        wm.removeView(enable ? mPCModeEnterLayout:mPCModeExitLayout);
+
+    }
+    //---------------
 
     private void enablePointerLocation() {
         if (mPointerLocationView != null) {

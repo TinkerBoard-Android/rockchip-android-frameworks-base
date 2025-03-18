@@ -75,6 +75,11 @@ public final class CategoryKey {
     public static final String CATEGORY_SUPERVISION =
             "com.android.settings.category.ia.supervision";
 
+    //----rk-code----
+    public static final String CATEGORY_PCMODE =
+            "com.android.settings.category.ia.pcmode_settings";
+    //---------------
+
     public static final Map<String, String> KEY_COMPAT_MAP;
 
     static {

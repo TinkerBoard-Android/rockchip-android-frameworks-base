@@ -34,6 +34,9 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.RemoteException;
 import android.os.Trace;
+//----rk-code----
+import android.provider.Settings;
+//---------------
 import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.Gravity;
@@ -379,6 +382,18 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         if (mLp != null && mLp.copyFrom(mLpChanged) != 0) {
             mWindowManager.updateViewLayout(mStatusBarWindowView, mLp);
         }
+        //----rk-code----
+        int enable= Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0);
+        if(enable==1) {
+            if(mStatusBarWindowView!=null && mStatusBarWindowView.getParent()!=null){
+            }
+            mStatusBarWindowView.setVisibility(View.GONE);
+        }else{
+            if(mStatusBarWindowView.getVisibility()==View.GONE){
+                mStatusBarWindowView.setVisibility(View.VISIBLE);
+            }
+        }
+        //---------------
     }
 
     private static class State {

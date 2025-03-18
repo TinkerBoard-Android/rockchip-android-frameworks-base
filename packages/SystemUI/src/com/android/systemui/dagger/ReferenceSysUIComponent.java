@@ -17,6 +17,7 @@
 package com.android.systemui.dagger;
 
 import com.android.systemui.keyguard.CustomizationProvider;
+import com.android.systemui.pcmode.PCModeQSModule;
 import com.android.systemui.statusbar.NotificationInsetsModule;
 import com.android.systemui.statusbar.QsFrameTranslateModule;
 import com.android.systemui.unfold.SysUIUnfoldModule;
@@ -35,7 +36,11 @@ import dagger.Subcomponent;
         SystemUIModule.class,
         SystemUICoreStartableModule.class,
         SysUIUnfoldModule.class,
-        ReferenceSystemUIModule.class})
+        //ReferenceSystemUIModule.class})
+        //----rk-code----
+        ReferenceSystemUIModule.class,
+        PCModeQSModule.class})
+        //---------------
 public interface ReferenceSysUIComponent extends SysUIComponent {
 
     /**

@@ -93,6 +93,10 @@ public class DisplayLayout {
     private boolean mReverseDefaultRotation = false;
     private InsetsState mInsetsState = new InsetsState();
 
+    //----rk-code----
+    private Context mContext;
+    //---------------
+
     /**
      * Different from {@link #equals(Object)}, this method compares the basic geometry properties
      * of two {@link DisplayLayout} objects including width, height, rotation, density, cutout.
@@ -165,6 +169,9 @@ public class DisplayLayout {
         rawDisplay.getDisplayInfo(info);
         init(info, context.getResources(), hasNavigationBar(info, context, displayId),
                 hasStatusBar(displayId));
+        //----rk-code----
+        mContext = context;
+        //---------------
     }
 
     public DisplayLayout(DisplayLayout dl) {
@@ -352,6 +359,12 @@ public class DisplayLayout {
     public void getStableBounds(Rect outBounds) {
         outBounds.set(0, 0, mWidth, mHeight);
         outBounds.inset(mStableInsets);
+        //----rk-code----
+        int enable= Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0);
+        if(enable==1) {
+            outBounds.top=0;
+        }
+        //---------------
     }
 
     /** Predicts the calculated stable bounds when in Desktop Mode. */

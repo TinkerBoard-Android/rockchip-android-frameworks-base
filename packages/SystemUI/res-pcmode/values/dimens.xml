@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+/*
+ * Copyright (C) 2025 The Rockchip Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+-->
+<resources>
+   <dimen name="pc_mode_navigation_key_width">40dp</dimen>
+   <dimen name="pc_mode_navigation_key_padding">8dp</dimen>
+   <dimen name="pc_mode_clock_textsize">20sp</dimen>
+   <dimen name="pc_mode_navigation_clock_padding">8dp</dimen>
+   <dimen name="pc_mode_navigation_battery_padding">1dp</dimen>
+   <dimen name="pc_mode_qs_panel_height">180dp</dimen>
+   <dimen name="pc_mode_qs_item_width">80dp</dimen>
+   <dimen name="pc_mode_apps_item_width">70dp</dimen>
+   <dimen name="pc_mode_qs_panel_width">280dp</dimen>
+   <dimen name="pc_mode_all_apps_panel_width">350dp</dimen>
+   <dimen name="pc_mode_all_apps_panel_height">280dp</dimen>
+   <dimen name="pc_mode_notifications_panel_width">320dp</dimen>
+   <dimen name="pc_mode_notifications_panel_height">208dp</dimen>
+   <dimen name="pc_mode_notifications_panel_height_with_notifications">500dp</dimen>
+   <dimen name="pc_mode_notifications_panel_height_calendar_only">320dp</dimen>
+   <dimen name="pc_mode_calendar_panel_width">220dp</dimen>
+   <dimen name="pc_mode_calendar_panel_height">320dp</dimen>
+   <dimen name="notification_item_height">90dp</dimen>
+   <dimen name="notification_max_height">144dp</dimen>
+
+   <dimen name="highlight_corner_radius">8dp</dimen>
+
+
+
+
+</resources>

@@ -60,6 +60,7 @@ import android.app.ActivityTaskManager;
 import android.app.IActivityTaskManager;
 import android.app.StatusBarManager;
 import android.app.StatusBarManager.NavbarFlags;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -76,14 +77,24 @@ import android.os.Handler;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.provider.DeviceConfig;
+//----rk-code----
+import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
+//---------------
 import android.telecom.TelecomManager;
 import android.text.TextUtils;
 import android.util.Log;
+//----rk-code----
+import android.util.Slog;
+//---------------
 import android.view.Display;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.InsetsFrameProvider;
 import android.view.KeyEvent;
+//----rk-code----
+import android.view.LayoutInflater;
+//---------------
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
@@ -176,6 +187,17 @@ import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
 
+//----rk-code----
+import com.android.systemui.pcmode.AllAppsPanel;
+import com.android.systemui.pcmode.QuickSettingsPanel;
+import com.android.systemui.pcmode.CalendarPanel;
+import android.app.ActivityManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import com.android.systemui.pcmode.NotificationsPanel;
+import com.android.notification.utils.NotificationCallbacks;
+import android.content.IntentFilter;
+//---------------
 /**
  * Contains logic for a navigation bar view.
  */
@@ -306,6 +328,27 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
      */
     @android.annotation.Nullable
     private Rect mOrientedHandleSamplingRegion;
+
+
+    //----rk-code----
+    private static final long AUTO_DISMISS_DELAY = 3000;
+    public enum PanelType {
+        NONE,
+        NOTIFICATIONS,
+        CALENDAR,
+        QUICK_SETTINGS
+    }
+
+    private AllAppsPanel mAppsPanel;
+    private QuickSettingsPanel mQsPanel;
+    private NotificationsPanel mNotificationsPanel;
+    private View mNotificationsPanelContainer;
+    private CalendarPanel mCalendarPanel;
+
+    private View mCurrentPanel;
+    private PanelType mCurrentPanelType = PanelType.NONE;
+    private boolean mIsAnimating = false;
+    //---------------
 
     @com.android.internal.annotations.VisibleForTesting
     public enum NavBarActionEvent implements UiEventLogger.UiEventEnum {
@@ -846,7 +889,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
             // Reset user rotation pref to match that of the WindowManager if starting in locked
             // mode. This will automatically happen when switching from auto-rotate to locked mode.
             @Nullable Boolean isRotationLocked = RotationPolicyUtil.isRotationLocked(mContext);
-            if (display != null && isRotationLocked) {
+            //if (display != null && isRotationLocked) {
+            //----rk-code----
+            boolean mIsPcMode= Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0) ==1;
+            if (display != null && isRotationLocked && !mIsPcMode) {
+                //---------------
                 rotationButtonController.setRotationLockedAtAngle(isRotationLocked,
                         display.getRotation(), /* caller= */ "NavigationBar#onViewAttached");
             }
@@ -867,6 +914,12 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         AutoHideController autoHideController = mAutoHideControllerStore.forDisplay(mDisplayId);
         setAutoHideController(autoHideController);
         restoreAppearanceAndTransientState();
+
+        //----rk-code----
+        updatePcModeBackground();
+        IntentFilter filter = new IntentFilter("com.android.systemui.PC_MODE_CHANGED");
+        mContext.registerReceiver(mPcModeReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        //---------------
     }
 
     @Override
@@ -900,6 +953,16 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         mPipOptional.ifPresent(mView::removePipExclusionBoundsChangeListener);
         mFrame = null;
         mOrientationHandle = null;
+
+        //----rk-code----
+        mHandler.removeCallbacks(mDismissRunnable);
+        hideCurrentPanelImmediate();
+        try {
+            mContext.unregisterReceiver(mPcModeReceiver);
+        } catch (Exception e) {
+
+        }
+        //---------------
     }
 
     // TODO: Remove this when we update nav bar recreation
@@ -936,6 +999,13 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
                 orientSecondaryHomeHandle();
             }
         }
+
+        //----rk-code----
+        if(mQsPanel!=null&& mQsPanel.getParent()!=null){
+            mWindowManager.removeView(mQsPanel);
+            mQsPanel=null;
+        }
+        //---------------
     }
 
     private void initSecondaryHomeHandleForRotation() {
@@ -1372,6 +1442,23 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
 
         ButtonDispatcher backButton = mView.getBackButton();
         backButton.setNavBarButtonClickLogger(mNavBarButtonClickLogger);
+
+        //----rk-code----
+        ButtonDispatcher appsButton = mView.getPcModeAllAppsButton();
+        appsButton.setOnClickListener(this::onAppsClick);
+
+        ButtonDispatcher quickSettingsButton = mView.getPcModeQuickSettingsButton();
+        quickSettingsButton.setOnClickListener(this::onQuickSettingsClick);
+
+        ButtonDispatcher notificationsButton = mView.getPcModeNotificationsButton();
+        notificationsButton.setOnClickListener(this::onNotificationsClick);
+
+        ButtonDispatcher clockButton = mView.getPcModeClockButton();
+        clockButton.setOnClickListener(this::onClockClick);
+
+        ButtonDispatcher batterykButton = mView.getPcModeBatteryButton();
+        batterykButton.setOnClickListener(this::onBatteryClick);
+        //---------------
 
         reconfigureHomeLongClick();
 
@@ -2148,4 +2235,356 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
             return false;
         }
     };
+
+    //----rk-code----
+    private void onQuickSettingsClick(View v) {
+        showPanel(PanelType.QUICK_SETTINGS);
+    }
+
+    /**
+     * Handles the click event for the apps button.
+     * Shows or hides the AllAppsPanel.
+     */
+    private void onAppsClick(View v) {
+        if (mAppsPanel != null && mAppsPanel.getParent() != null) {
+            hideAppsPanel();
+            return;
+        }
+        showAppsPanel();
+    }
+
+    private void showAppsPanel() {
+        WindowManager.LayoutParams lp = createAppsPanelLayoutParams();
+        mAppsPanel = (AllAppsPanel) LayoutInflater.from(mContext)
+                .inflate(R.layout.pc_mode_all_apps_panel, null);
+        
+        setupAppsPanelTouchListener();
+        setupAppsPanelClickListener();
+        
+        mWindowManager.addView(mAppsPanel, lp);
+    }
+
+    private void hideAppsPanel() {
+        if (mAppsPanel != null && mAppsPanel.getParent() != null) {
+            mWindowManager.removeView(mAppsPanel);
+            mAppsPanel = null;
+        }
+    }
+
+    private WindowManager.LayoutParams createAppsPanelLayoutParams() {
+        final WindowManager.LayoutParams lp = new WindowManager.LayoutParams();
+        lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        lp.privateFlags |= WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
+        lp.setFitInsetsTypes(0);
+        lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if (ActivityManager.isHighEndGfx()) {
+            lp.flags |= WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+            lp.privateFlags |= WindowManager.LayoutParams.PRIVATE_FLAG_FORCE_HARDWARE_ACCELERATED;
+        }
+        lp.setTitle("AllAppsPanel");
+        lp.format=PixelFormat.TRANSLUCENT;
+        lp.width = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pc_mode_all_apps_panel_width);
+        lp.height = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pc_mode_all_apps_panel_height);
+        lp.gravity = Gravity.BOTTOM | Gravity.START;
+        lp.verticalMargin = 0.09f;
+        return lp;
+    }
+
+    private void setupAppsPanelTouchListener() {
+        mAppsPanel.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                if (isOutsidePanelBounds(event)) {
+                    hideAppsPanel();
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    private boolean isOutsidePanelBounds(MotionEvent event) {
+        return event.getRawX() < mAppsPanel.getLeft() 
+                || event.getRawX() > mAppsPanel.getRight()
+                || event.getRawY() < mAppsPanel.getTop() 
+                || event.getRawY() > mAppsPanel.getBottom();
+    }
+
+    private void setupAppsPanelClickListener() {
+        mAppsPanel.getAdapter().setOnAppClickListener(() -> {
+            hideAppsPanel();
+        });
+        mAppsPanel.setOnPcModeClickListener(() ->{
+            hideAppsPanel();
+        });
+    }
+
+    private void onNotificationsClick(View v){
+        showPanel(PanelType.NOTIFICATIONS);
+    }
+   
+    private void updateNotificationsPanelLayout(int count) {
+      //
+    }
+    private void onClockClick(View v){
+        showPanel(PanelType.CALENDAR);
+    }
+
+    private void onBatteryClick(View v){
+        Intent intent = new Intent(Intent.ACTION_POWER_USAGE_SUMMARY);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            mContext.startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Log.w(TAG, "Failed to launch power usage activity", e);
+        }
+    }
+
+    private final Runnable mDismissRunnable = new Runnable() {
+        @Override
+        public void run() {
+            hideCurrentPanel();
+        }
+    };
+
+    /**
+     * Shows the specified panel type.
+     * If the panel is already showing, it will be hidden.
+     */
+    public void showPanel(PanelType type) {
+        if (mIsAnimating) return;
+        
+        if (mCurrentPanelType == type) {
+            hideCurrentPanel();
+            return;
+        }
+
+        if (mCurrentPanel != null) {
+            hideCurrentPanelImmediate();
+        }
+
+        View newPanel = createPanel(type);
+        if (newPanel != null) {
+            showNewPanel(newPanel, type);
+        }
+    }
+
+    private void showNewPanel(View panel, PanelType type) {
+        mCurrentPanel = panel;
+        mCurrentPanelType = type;
+        panel.setAlpha(0f);
+
+        final WindowManager.LayoutParams lp = createPanelLayoutParams(type);
+        mWindowManager.addView(panel, lp);
+
+        animateShowPanel(panel);
+    }
+
+    private WindowManager.LayoutParams createPanelLayoutParams(PanelType type) {
+        final WindowManager.LayoutParams lp = new WindowManager.LayoutParams();
+        setupCommonLayoutParams(lp);
+
+        switch (type) {
+            case NOTIFICATIONS:
+                setupNotificationsPanelParams(lp);
+                break;
+            case CALENDAR:
+                setupCalendarPanelParams(lp);
+                break;
+            case QUICK_SETTINGS:
+                setupQuickSettingsPanelParams(lp);
+                break;
+        }
+
+        return lp;
+    }
+
+    private void setupCommonLayoutParams(WindowManager.LayoutParams lp) {
+        lp.type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        lp.privateFlags |= WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
+        lp.setFitInsetsTypes(0);
+        lp.layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        
+        if (ActivityManager.isHighEndGfx()) {
+            lp.flags |= WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+            lp.privateFlags |= WindowManager.LayoutParams.PRIVATE_FLAG_FORCE_HARDWARE_ACCELERATED;
+        }
+        lp.format=PixelFormat.TRANSLUCENT;
+    }
+
+    private void setupNotificationsPanelParams(WindowManager.LayoutParams lp) {
+        lp.setTitle("NotificationsPanel");
+        lp.width = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pc_mode_notifications_panel_width);
+        lp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        lp.gravity = Gravity.BOTTOM | Gravity.END;
+        lp.verticalMargin = 0.09f;
+    }
+
+    private void setupCalendarPanelParams(WindowManager.LayoutParams lp) {
+        lp.setTitle("ClockPanel");
+        lp.width = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pc_mode_calendar_panel_width);
+        lp.height = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pc_mode_calendar_panel_height);
+        lp.gravity = Gravity.BOTTOM | Gravity.END;
+        lp.verticalMargin = 0.09f;
+    }
+
+    private void setupQuickSettingsPanelParams(WindowManager.LayoutParams lp) {
+        lp.setTitle("QuickSettingsPanel");
+        lp.width = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pc_mode_qs_panel_width);
+        lp.height = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pc_mode_qs_panel_height);
+        lp.gravity = Gravity.BOTTOM | Gravity.END;
+        lp.verticalMargin = 0.09f;
+    }
+
+    private void animateShowPanel(View panel) {
+        mIsAnimating = true;
+        panel.animate()
+                .alpha(1f)
+                .setDuration(300)
+                .withEndAction(() -> {
+                    mIsAnimating = false;
+                    resetAutoDismissTimer();
+                })
+                .start();
+    }
+
+    private void hideCurrentPanel() {
+        if (mIsAnimating || mCurrentPanel == null) return;
+
+        mHandler.removeCallbacks(mDismissRunnable);
+        if (mCurrentPanel != null && mCurrentPanel.isAttachedToWindow() 
+                && mCurrentPanel.getParent() != null) {
+            mWindowManager.removeView(mCurrentPanel);
+        }
+        mCurrentPanel = null;
+        mCurrentPanelType = PanelType.NONE;
+    }
+
+    private void hideCurrentPanelImmediate() {
+        mHandler.removeCallbacks(mDismissRunnable);
+        if (mCurrentPanel != null && mCurrentPanel.isAttachedToWindow() 
+                && mCurrentPanel.getParent() != null) {
+            mWindowManager.removeView(mCurrentPanel);
+            mCurrentPanel = null;
+            mCurrentPanelType = PanelType.NONE;
+        }
+    }
+
+    public void resetAutoDismissTimer() {
+        Slog.d(TAG, "reset auto dismiss timer");
+        mHandler.removeCallbacks(mDismissRunnable);
+        mHandler.postDelayed(mDismissRunnable, AUTO_DISMISS_DELAY);
+    }
+
+    private View createPanel(PanelType type) {
+        switch (type) {
+            case NOTIFICATIONS:
+                mNotificationsPanel = (NotificationsPanel) LayoutInflater.from(mContext).inflate(R.layout.pc_mode_notifications_panel, null);
+                mNotificationsPanel.setOnNotificationUpdateCallback(new NotificationCallbacks.OnNotificationUpdateCallback() {
+                    public void onNotificationCountChanged(int count) {
+                        updateNotificationsPanelLayout(count);
+                    }
+                });
+                mNotificationsPanel.setNotificationClickListener(new NotificationCallbacks.NotificationClickListener() {
+                    public void onNotificationClicked(StatusBarNotification sbn) {
+                        mWindowManager.removeView(mNotificationsPanel);
+                    }
+                });
+                mNotificationsPanel.setOnTouchListener(new View.OnTouchListener() {
+                    public boolean onTouch(View v, MotionEvent event) {
+                        switch (event.getAction()) {
+                            case MotionEvent.ACTION_DOWN:
+                                if (event.getRawX() < mNotificationsPanel.getLeft() || event.getRawX() > mNotificationsPanel.getRight() ||
+                                        event.getRawY() < mNotificationsPanel.getTop() || event.getRawY() > mNotificationsPanel.getBottom()) {
+                                    mWindowManager.removeView(mNotificationsPanel);
+                                    return true;
+                                }
+                        }
+                        return false;
+                    }
+                });
+                mNotificationsPanel.setOnTouchCallback(new NotificationCallbacks.OnTouchCallback() {
+                    public void onTouchCallback() {
+                        resetAutoDismissTimer();
+                    }
+                });
+                return mNotificationsPanel;
+            case CALENDAR:
+                mCalendarPanel = (CalendarPanel) LayoutInflater.from(mContext).inflate(R.layout.pc_mode_calendar_panel,null);
+                mCalendarPanel.setOnTouchListener(new View.OnTouchListener() {
+                    @Override
+                    public boolean onTouch(View v, MotionEvent event) {
+                        switch (event.getAction()) {
+                            case MotionEvent.ACTION_DOWN:
+                                if (event.getRawX() < mCalendarPanel.getLeft() || event.getRawX() > mCalendarPanel.getRight() ||
+                                        event.getRawY() < mCalendarPanel.getTop() || event.getRawY() > mCalendarPanel.getBottom()) {
+                                    mWindowManager.removeView(mCalendarPanel);
+                                    return true;
+                                }
+                        }
+                        return false;
+                    }
+                });
+                mCalendarPanel.setOnTouchCallback(new CalendarPanel.OnTouchCallback() {
+                    @Override
+                    public void onTouchCallback() {
+                        resetAutoDismissTimer();
+                    }
+                });
+                return mCalendarPanel;
+            case QUICK_SETTINGS:
+                mQsPanel = (QuickSettingsPanel) LayoutInflater.from(mContext).inflate(R.layout.pc_mode_quick_settings_panel, null);
+                mQsPanel.setOnTouchListener(new View.OnTouchListener() {
+                    @Override
+                    public boolean onTouch(View v, MotionEvent event) {
+                        switch (event.getAction()) {
+                            case MotionEvent.ACTION_DOWN:
+                                if (event.getRawX() < mQsPanel.getLeft() || event.getRawX() > mQsPanel.getRight() ||
+                                        event.getRawY() < mQsPanel.getTop() || event.getRawY() > mQsPanel.getBottom()) {
+                                    mWindowManager.removeView(mQsPanel);
+                                    return true;
+                                }
+                        }
+                        return false;
+                    }
+                });
+                mQsPanel.setOnTouchCallback(new QuickSettingsPanel.OnTouchCallback() {
+                    @Override
+                    public void onTouchCallback() {
+                        resetAutoDismissTimer();
+                    }
+                });
+                return mQsPanel;
+            default:
+                return null;
+        }
+    }
+
+    private void updatePcModeBackground() {
+        boolean isPcModeEnabled = Settings.System.getInt(mContext.getContentResolver(),
+                Settings.System.PC_MODE_ENABLED, 0) == 1;
+        
+        if (isPcModeEnabled) {
+            getBarTransitions().transitionTo(BarTransitions.MODE_SEMI_TRANSPARENT, true);
+        } else {
+            checkBarModes();
+        }
+    }
+
+    private final BroadcastReceiver mPcModeReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if ("com.android.systemui.PC_MODE_CHANGED".equals(intent.getAction())) {
+                updatePcModeBackground();
+            }
+        }
+    };
+    //---------------
+
 }

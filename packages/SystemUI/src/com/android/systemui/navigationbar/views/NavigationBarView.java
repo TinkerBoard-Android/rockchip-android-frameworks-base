@@ -185,6 +185,7 @@ public class NavigationBarView extends FrameLayout {
     private boolean mShowSwipeUpUi;
     private UpdateActiveTouchRegionsCallback mUpdateActiveTouchRegionsCallback;
 
+
     private class NavTransitionListener implements TransitionListener {
         private boolean mBackTransitioning;
         private boolean mHomeAppearing;
@@ -336,6 +337,14 @@ public class NavigationBarView extends FrameLayout {
         mButtonDispatchers.put(R.id.ime_switcher, imeSwitcherButton);
         mButtonDispatchers.put(R.id.accessibility_button, accessibilityButton);
         mButtonDispatchers.put(R.id.menu_container, mContextualButtonGroup);
+
+        //----rk-code----
+        mButtonDispatchers.put(R.id.pc_mode_clock, new ButtonDispatcher(R.id.pc_mode_clock));
+        mButtonDispatchers.put(R.id.pc_mode_apps,new ButtonDispatcher(R.id.pc_mode_apps));
+        mButtonDispatchers.put(R.id.pc_mode_quick_settings_button,new ButtonDispatcher(R.id.pc_mode_quick_settings_button));
+        mButtonDispatchers.put(R.id.pc_mode_notifications_button,new ButtonDispatcher(R.id.pc_mode_notifications_button));
+        mButtonDispatchers.put(R.id.pc_mode_battery_button,new ButtonDispatcher(R.id.pc_mode_battery_button));
+        //---------------
         mDeadZone = new DeadZone(this);
     }
 
@@ -446,6 +455,28 @@ public class NavigationBarView extends FrameLayout {
     public ButtonDispatcher getHomeHandle() {
         return mButtonDispatchers.get(R.id.home_handle);
     }
+
+    //----rk-code----
+    public ButtonDispatcher getPcModeClockButton() {
+        return mButtonDispatchers.get(R.id.pc_mode_clock);
+    }
+
+    public ButtonDispatcher getPcModeAllAppsButton(){
+        return mButtonDispatchers.get(R.id.pc_mode_apps);
+    }
+
+    public ButtonDispatcher getPcModeQuickSettingsButton(){
+        return mButtonDispatchers.get(R.id.pc_mode_quick_settings_button);
+    }
+
+    public ButtonDispatcher getPcModeNotificationsButton(){
+        return mButtonDispatchers.get(R.id.pc_mode_notifications_button);
+    }
+
+    public ButtonDispatcher getPcModeBatteryButton(){
+        return mButtonDispatchers.get(R.id.pc_mode_battery_button);
+    }
+    //---------------
 
     public SparseArray<ButtonDispatcher> getButtonDispatchers() {
         return mButtonDispatchers;
@@ -614,6 +645,12 @@ public class NavigationBarView extends FrameLayout {
         }
         getHomeButton().setImageDrawable(homeIcon);
         getBackButton().setImageDrawable(backIcon);
+
+        //----rk-code----
+        getPcModeAllAppsButton().setImageDrawable(getDrawable(R.drawable.pc_mode_all_apps_icon));
+        getPcModeQuickSettingsButton().setImageDrawable(getDrawable(R.drawable.pc_mode_quick_settings_icon));
+        getPcModeNotificationsButton().setImageDrawable(getDrawable(R.drawable.pc_mode_notifications_icon));
+        //---------------
 
         updateRecentsIcon();
 
@@ -856,6 +893,7 @@ public class NavigationBarView extends FrameLayout {
 
         updateOrientationViews();
         reloadNavIcons();
+
     }
 
     @Override

@@ -408,4 +408,15 @@ interface IActivityTaskManager {
      * @hide
      */
     void unregisterScreenCaptureObserver(IBinder activityToken, IScreenCaptureObserver observer);
+
+    //----rk-code----
+    /**
+     * Moves a task to the back of the task stack.
+     *
+     * @param taskId The id of the task to move to the back.
+     * @return Returns true if the task was moved to the back, false otherwise.
+     * @hide
+     */
+    boolean moveTaskToBack(int taskId);
+    //---------------
 }

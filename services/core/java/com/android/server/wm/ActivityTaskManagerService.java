@@ -1880,6 +1880,30 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
     }
 
+    //----rk-code----
+    @Override
+    public boolean moveTaskToBack(int taskId) {
+        enforceNotIsolatedCaller("moveTaskToBack");
+        final long origId = Binder.clearCallingIdentity();
+        try {
+            synchronized (mGlobalLock) {
+                final Task task = mRootWindowContainer.anyTaskForId(taskId);
+                if (task != null) {
+                    if (task.isActivityTypeHome()) {
+                        // Ignore moving home task to back
+                        return false;
+                    }
+                    return task.getRootTask().moveTaskToBack(task);
+                }
+                Slog.w(TAG, "moveTaskToBack: No task for task id=" + taskId);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
+        }
+        return false;
+    }
+    //---------------
+
     @Override
     public BackNavigationInfo startBackNavigation(
             RemoteCallback navigationObserver, BackAnimationAdapter adapter) {

@@ -835,7 +835,6 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
             @NonNull TransitionInfo info, @NonNull TransitionInfo.Change change,
             int wallpaperTransit, boolean isDreamTransition) {
         Animation a;
-
         final int flags = info.getFlags();
         final int changeMode = change.getMode();
         final int changeFlags = change.getFlags();

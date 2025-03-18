@@ -28,6 +28,9 @@ import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.RemoteException;
+//----rk-code----
+import android.os.SystemProperties;
+//---------------
 import android.os.Trace;
 import android.util.Log;
 import android.util.SparseArray;
@@ -246,6 +249,11 @@ public class NavigationBarControllerImpl implements
         boolean taskbarEnabled = supportsTaskbar() && shouldCreateNavBarAndTaskBar(
                 mContext.getDisplayId());
 
+        //----rk-code----
+        if(SystemProperties.getBoolean("ro.rk.pc_mode",false)) {
+            taskbarEnabled = false;
+        }
+        //---------------
         if (taskbarEnabled) {
             Trace.beginSection("NavigationBarController#initializeTaskbarIfNecessary");
             final int displayId = mContext.getDisplayId();

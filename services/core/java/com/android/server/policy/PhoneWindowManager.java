@@ -37,6 +37,9 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.Build.VERSION_CODES.M;
 import static android.os.Build.VERSION_CODES.O;
 import static android.os.IInputConstants.INVALID_INPUT_DEVICE_ID;
+//----rk-code----
+import static android.os.UserHandle.USER_CURRENT;
+//---------------
 import static android.os.UserManager.isVisibleBackgroundUsersEnabled;
 import static android.provider.Settings.Secure.VOLUME_HUSH_OFF;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -130,6 +133,9 @@ import android.app.IUiModeManager;
 import android.app.NotificationManager;
 import android.app.ProgressDialog;
 import android.app.SearchManager;
+//----rk-code----
+import android.app.StatusBarManager;
+//---------------
 import android.app.UiModeManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -163,6 +169,7 @@ import android.media.AudioManagerInternal;
 import android.media.AudioSystem;
 import android.media.IAudioService;
 import android.media.session.MediaSessionLegacyHelper;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.DeviceIdleManager;
@@ -264,6 +271,11 @@ import com.android.server.wm.DisplayRotation;
 import com.android.server.wm.WindowManagerInternal;
 import com.android.server.wm.WindowManagerInternal.AppTransitionListener;
 
+//----rk-code----
+import android.content.om.IOverlayManager;
+import android.view.IWindowManager;
+//---------------
+
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
@@ -275,6 +287,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+
+
 
 /**
  * WindowManagerPolicy implementation for the Android phone UI.  This
@@ -662,6 +676,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     int mLockScreenTimeout;
     boolean mLockScreenTimerActive;
 
+    //----rk-code----
+    int mPCModeEnable;
+    int mLastNavMode;
+    //---------------
+
     // Behavior of ENDCALL Button.  (See Settings.System.END_BUTTON_BEHAVIOR.)
     int mEndcallBehavior;
 
@@ -882,8 +901,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     };
 
     class SettingsObserver extends ContentObserver {
+
+        //----rk-code----
+        private IOverlayManager mOverlayManager;
+        //---------------
         SettingsObserver(Handler handler) {
             super(handler);
+            //----rk-code----
+            mOverlayManager = IOverlayManager.Stub.asInterface(
+                    ServiceManager.getService(Context.OVERLAY_SERVICE));
+            //---------------
         }
 
         void observe() {
@@ -955,13 +982,137 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             resolver.registerContentObserver(Settings.Secure.getUriFor(
                     Settings.Secure.NAV_BAR_KIDS_MODE), false, this,
                     UserHandle.USER_ALL);
+
+            //----rk-code----
+            resolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.PC_MODE_ENABLED), false, this,
+                    UserHandle.USER_ALL);
+            //---------------
+
             updateSettings();
+            //----rk-code----
+            if(mPCModeEnable==1){
+                setLandscape(mContext);
+            }
+            //---------------
         }
 
         @Override public void onChange(boolean selfChange) {
             updateSettings();
+
+        }
+
+        //----rk-code----
+        private void setLandscape(Context context) {
+            try {
+                IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
+                if (wm != null) {
+                    Configuration config = context.getResources().getConfiguration();
+                    int landscapeRotation =mDefaultDisplayRotation.getSeascapeRotation();
+                    wm.freezeRotation(landscapeRotation,"set landscape");
+                }
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to set landscape", e);
+            }
+        }
+
+        private void resetRotation() {
+            try {
+                IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
+                if (wm != null) {
+                    wm.thawRotation("reset rotation");
+                }
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to reset rotation", e);
+            }
+        }
+
+        @Override
+        public void onChange(boolean selfChange, Uri uri) {
+            if (Settings.System.getUriFor(Settings.System.PC_MODE_ENABLED).equals(uri)) {
+                int enable = Settings.System.getInt(mContext.getContentResolver(), Settings.System.PC_MODE_ENABLED, 0);
+                if (mPCModeEnable != enable) {
+                    mPCModeEnable = enable;
+                    if(mPCModeEnable==0){
+                        resetRotation();
+                    }else{
+                        setLandscape(mContext);
+                    }
+                    mDefaultDisplayPolicy.setPCModeEnabled(mPCModeEnable == 1);
+                }
+                //mContext.getSystemService(StatusBarManager.class).collapsePanels();
+                try {
+                    if (mPCModeEnable == 0) {
+                        mContext.getSystemService(StatusBarManager.class).collapsePanels();
+                        Settings.Global.putInt(mContext.getContentResolver(),
+                                Settings.Global.HEADS_UP_NOTIFICATIONS_ENABLED, 1);
+                        setNavigationBarMode(mLastNavMode);
+                        mContext.getSystemService(StatusBarManager.class).disable(0);
+
+                    } else {
+                        mContext.getSystemService(StatusBarManager.class).collapsePanels();
+                        mLastNavMode = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                                Settings.Secure.NAVIGATION_MODE, 2 /* fully gestural */, USER_CURRENT);
+
+                        Settings.Global.putInt(mContext.getContentResolver(),
+                                Settings.Global.HEADS_UP_NOTIFICATIONS_ENABLED, 0);
+                        mOverlayManager.setEnabledExclusiveInCategory(NAV_BAR_MODE_DESKTOP_OVERLAY, USER_CURRENT);
+                        mContext.getSystemService(StatusBarManager.class).disable(StatusBarManager.DISABLE_EXPAND);
+
+                    }
+                } catch (Exception e) {
+                    Slog.e("pcmode", "exception " + e);
+                }
+
+
+            }
+            moveTaskEnableDesktopMode(mPCModeEnable == 1);
+        }
+
+        private void setNavigationBarMode(int navMode) {
+            String overlayPackage;
+
+            // 根据 navMode 选择对应的覆盖层包名
+            switch (navMode) {
+                case NAV_BAR_MODE_GESTURAL:
+                    overlayPackage = NAV_BAR_MODE_GESTURAL_OVERLAY;
+                    break;
+                case NAV_BAR_MODE_2BUTTON:
+                    overlayPackage = NAV_BAR_MODE_2BUTTON_OVERLAY;
+                    break;
+                case NAV_BAR_MODE_3BUTTON:
+                    overlayPackage = NAV_BAR_MODE_3BUTTON_OVERLAY;
+                    break;
+                default:
+                    Log.w(TAG, "Unknown navigation mode: " + navMode);
+                    return;
+            }
+
+            try {
+                Log.d(TAG, "Setting navigation mode: " + navMode + ", overlay: " + overlayPackage);
+                mOverlayManager.setEnabledExclusiveInCategory(overlayPackage, USER_CURRENT);
+            } catch (RemoteException e) {
+                Log.e(TAG, "Failed to set navigation mode", e);
+            }
+        }
+        //--------------
+
+    }
+
+    //----rk-code----
+    private void moveTaskEnableDesktopMode(boolean enable){
+        StatusBarManagerInternal statusbar = getStatusBarManagerInternal();
+        if(enable){
+            if (statusbar != null) {
+                statusbar.moveFocusedTaskToDesktop(DEFAULT_DISPLAY);
+            }
+        }else{
+            if (statusbar != null) {
+                statusbar.moveFocusedTaskToFullscreen(DEFAULT_DISPLAY);
+            }
         }
     }
+    //---------------
 
     class MyWakeGestureListener extends WakeGestureListener {
         MyWakeGestureListener(Context context, Handler handler) {
@@ -2433,6 +2584,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         mHandler = new PolicyHandler(injector.getLooper());
         mWakeGestureListener = new MyWakeGestureListener(mContext, mHandler);
+        //----rk-code----
+	    mPCModeEnable=Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0);
+        //---------------
         mSettingsObserver = new SettingsObserver(mHandler);
         mSettingsObserver.observe();
         mModifierShortcutManager = new ModifierShortcutManager(

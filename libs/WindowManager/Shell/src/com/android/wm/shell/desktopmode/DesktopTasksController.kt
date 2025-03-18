@@ -165,6 +165,9 @@ import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 import kotlin.coroutines.suspendCoroutine
 import kotlin.jvm.optionals.getOrNull
+//----rk-code----
+import android.provider.Settings
+//---------------
 
 /**
  * A callback to be invoked when a transition is started via |Transitions.startTransition| with the
@@ -1767,10 +1770,20 @@ class DesktopTasksController(
             DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue ||
                 Flags.enablePerDisplayDesktopWallpaperActivity()
         moveHomeTask(displayId = if (useParamDisplayId) displayId else context.displayId, wct = wct)
+        //----rk-code----
+        val enable = Settings.System.getInt(
+            context.getContentResolver(),
+            Settings.System.PC_MODE_ENABLED,
+            0
+        ) == 1
+        //---------------
         // Currently, we only handle the desktop on the default display really.
         if (
             (displayId == DEFAULT_DISPLAY || Flags.enablePerDisplayDesktopWallpaperActivity()) &&
-                ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue()
+                //ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue()
+                //----rk-code----
+                ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY.isTrue() && !enable
+                //---------------
         ) {
             // Add translucent wallpaper activity to show the wallpaper underneath.
             addWallpaperActivity(displayId, wct)
@@ -2352,8 +2365,18 @@ class DesktopTasksController(
             return null
         }
         val deskId = getDefaultDeskId(task.displayId)
+        //----rk-code----
+        val enable = Settings.System.getInt(
+            context.getContentResolver(),
+            Settings.System.PC_MODE_ENABLED,
+            0
+        ) == 1
+        //---------------
         val wct = WindowContainerTransaction()
-        if (shouldFreeformTaskLaunchSwitchToFullscreen(task)) {
+        //if (shouldFreeformTaskLaunchSwitchToFullscreen(task)) {
+        //----rk-code----
+        if (shouldFreeformTaskLaunchSwitchToFullscreen(task) && !enable) {
+            //---------------
             logD("Bring desktop tasks to front on transition=taskId=%d", task.taskId)
             if (taskRepository.isActiveTask(task.taskId) && !forceEnterDesktop(task.displayId)) {
                 // We are outside of desktop mode and already existing desktop task is being
@@ -2441,7 +2464,17 @@ class DesktopTasksController(
         transition: IBinder,
     ): WindowContainerTransaction? {
         logV("handleFullscreenTaskLaunch")
-        if (shouldFullscreenTaskLaunchSwitchToDesktop(task)) {
+        //----rk-code----
+        val enable = Settings.System.getInt(
+            context.getContentResolver(),
+            Settings.System.PC_MODE_ENABLED,
+            0
+        ) == 1
+        //---------------
+        //if (shouldFullscreenTaskLaunchSwitchToDesktop(task)) {
+        //----rk-code----
+        if (shouldFullscreenTaskLaunchSwitchToDesktop(task) || enable) {
+            //---------------
             logD("Switch fullscreen task to freeform on transition: taskId=%d", task.taskId)
             return WindowContainerTransaction().also { wct ->
                 val deskId = getDefaultDeskId(task.displayId)
@@ -2449,7 +2482,10 @@ class DesktopTasksController(
                 val runOnTransitStart: RunOnTransitStart? =
                     if (
                         task.baseIntent.flags.and(Intent.FLAG_ACTIVITY_TASK_ON_HOME) != 0 ||
-                            !isDesktopModeShowing(task.displayId)
+                        //(!isDesktopModeShowing(task.displayId))
+                        //----rk-code----
+                        (!isDesktopModeShowing(task.displayId) && !enable)
+                        //---------------
                     ) {
                         // In some launches home task is moved behind new task being launched. Make
                         // sure that's not the case for launches in desktop. Also, if this launch is
@@ -2911,6 +2947,7 @@ class DesktopTasksController(
                 taskIdToMinimize?.let { minimizingTaskId ->
                     addPendingMinimizeTransition(
                         transition = transition,
+
                         taskIdToMinimize = minimizingTaskId,
                         minimizeReason = MinimizeReason.TASK_LIMIT,
                     )

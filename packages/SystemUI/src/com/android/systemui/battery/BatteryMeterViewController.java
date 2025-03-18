@@ -63,6 +63,7 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
     private final UserTracker mUserTracker;
     private final StatusBarLocation mLocation;
 
+
     private final ConfigurationController.ConfigurationListener mConfigurationListener =
             new ConfigurationController.ConfigurationListener() {
                 @Override
@@ -172,7 +173,6 @@ public class BatteryMeterViewController extends ViewController<BatteryMeterView>
 
         mView.updateShowPercent();
     }
-
     @Override
     protected void onViewDetached() {
         mConfigurationController.removeCallback(mConfigurationListener);

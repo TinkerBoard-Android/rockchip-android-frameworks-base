@@ -60,6 +60,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+//----rk-code----
+import android.provider.Settings;
+//---------------
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.Choreographer;
@@ -1046,6 +1049,12 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             } else if (id == R.id.back_button) {
                 mTaskOperations.injectBackKey(mDisplayId);
             } else if (id == R.id.caption_handle || id == R.id.open_menu_button) {
+                //----rk-code----
+                int enable= Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0);
+                if(enable==1) {
+                    return;
+                }
+                //---------------
                 if (id == R.id.caption_handle && !decoration.mTaskInfo.isFreeform()) {
                     // Clicking the App Handle.
                     mDesktopModeUiEventLogger.log(decoration.mTaskInfo,
@@ -1766,6 +1775,12 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     }
 
     private boolean shouldShowWindowDecor(RunningTaskInfo taskInfo) {
+        //----rk-code----
+        boolean PCModeEnable= Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0)==1;
+        if(!PCModeEnable){
+            return false;
+        }
+        //---------------
         return mAppHandleAndHeaderVisibilityHelper.shouldShowAppHandleOrHeader(taskInfo);
     }
 

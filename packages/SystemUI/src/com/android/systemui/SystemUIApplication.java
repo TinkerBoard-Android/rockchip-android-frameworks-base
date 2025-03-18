@@ -101,6 +101,12 @@ public class SystemUIApplication extends Application implements
         return mInitializer.getRootComponent();
     }
 
+    //----rk-code----
+    public SysUIComponent getmSysUIComponent() {
+        return mSysUIComponent;
+    }
+    //---------------
+
     @SuppressLint("RegisterReceiverViaContext")
     @Override
     public void onCreate() {

@@ -474,8 +474,14 @@ public class RotationButtonController {
         // The isVisible check makes the rotation button disappear when we are not locked
         // (e.g. for tabletop auto-rotate).
         if (isRotationLocked || mRotationButton.isVisible()) {
+            //----rk-code----
+            boolean mIsPcMode= Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0) == 1;
+            //---------------
             // Do not allow a change in rotation to set user rotation when docked.
-            if (shouldOverrideUserLockPrefs(rotation) && isRotationLocked && !mDocked) {
+            //if (shouldOverrideUserLockPrefs(rotation) && isRotationLocked && !mDocked) {
+            //----rk-code----
+            if (shouldOverrideUserLockPrefs(rotation) && isRotationLocked && !mDocked && !mIsPcMode) {
+                //---------------
                 setRotationLockedAtAngle(true, rotation, /* caller= */
                         "RotationButtonController#onRotationWatcherChanged");
             }

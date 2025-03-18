@@ -25,6 +25,11 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dagger.qualifiers.PerUser;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.keyguard.KeyguardSliceProvider;
+//----rk-code----
+import com.android.systemui.pcmode.NotificationsPanel;
+import com.android.systemui.pcmode.PCModeQSModule;
+import com.android.systemui.pcmode.QuickSettingsPanel;
+//---------------
 import com.android.systemui.people.PeopleProvider;
 import com.android.systemui.startable.Dependencies;
 import com.android.systemui.statusbar.NotificationInsetsModule;
@@ -68,7 +73,11 @@ import javax.inject.Provider;
         QsFrameTranslateModule.class,
         SystemUIModule.class,
         SystemUICoreStartableModule.class,
-        ReferenceSystemUIModule.class})
+        //ReferenceSystemUIModule.class})
+        //----rk-code----
+        ReferenceSystemUIModule.class,
+        PCModeQSModule.class})
+        //---------------
 public interface SysUIComponent {
 
     /**
@@ -193,4 +202,10 @@ public interface SysUIComponent {
      * Member injection into the supplied argument.
      */
     void inject(PeopleProvider peopleProvider);
+
+    //----rk-code----
+    void inject(QuickSettingsPanel quickSettingsPanel);
+
+    void inject(NotificationsPanel notificationsPanel);
+    //---------------
 }

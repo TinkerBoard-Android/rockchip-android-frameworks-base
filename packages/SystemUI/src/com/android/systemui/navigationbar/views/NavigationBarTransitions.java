@@ -21,6 +21,9 @@ import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON;
 import static com.android.systemui.util.Utils.isGesturalModeOnDefaultDisplay;
 
 import android.graphics.Rect;
+//----rk-code----
+import android.provider.Settings;
+//---------------
 import android.util.SparseArray;
 import android.view.View;
 
@@ -150,6 +153,18 @@ public final class NavigationBarTransitions extends BarTransitions implements
             listener.onTransition(newMode);
         }
     }
+
+    //----rk-code----
+    @Override
+    public void transitionTo(int mode, boolean animate) {
+        boolean isPcModeEnabled = Settings.System.getInt(mView.getContext().getContentResolver(),
+                Settings.System.PC_MODE_ENABLED, 0) == 1;
+        if (isPcModeEnabled && mode != MODE_WARNING) {
+            mode = MODE_SEMI_TRANSPARENT;
+        }
+        super.transitionTo(mode, animate);
+    }
+    //---------------
 
     private void applyLightsOut(boolean animate, boolean force) {
         // apply to lights out

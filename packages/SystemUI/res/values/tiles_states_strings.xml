@@ -378,4 +378,11 @@
         <item>Off</item>
         <item>On</item>
     </string-array>
+
+    <string-array name="tile_states_pc_mode">
+        <item>Unavailable</item>
+        <item>Off</item>
+        <item>On</item>
+    </string-array>
+
 </resources>

@@ -18,6 +18,9 @@ package com.android.systemui.shared.system;
 
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_2BUTTON;
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON;
+//----rk-code----
+import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_DESKTOP;
+//---------------
 import static android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_GESTURAL;
 
 import static com.android.systemui.shared.Flags.shadeAllowBackGesture;
@@ -407,7 +410,10 @@ public class QuickStepContract {
      * @return whether this nav bar mode is 3 button
      */
     public static boolean isLegacyMode(int mode) {
-        return mode == NAV_BAR_MODE_3BUTTON;
+        //return mode == NAV_BAR_MODE_3BUTTON;
+        //----rk-code----
+        return mode == NAV_BAR_MODE_3BUTTON || mode == NAV_BAR_MODE_DESKTOP;
+        //---------------
     }
 
     /**

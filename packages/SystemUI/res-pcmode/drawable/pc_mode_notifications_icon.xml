@@ -1,0 +1,60 @@
+<!--
+/*
+ * Copyright (C) 2025 The Rockchip Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="42dp"
+    android:height="42dp"
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+
+    <!-- 铃铛主体 -->
+    <path
+        android:pathData="M26,12C31.5,12 36,16.5 36,22V32L40,36H12L16,32V22C16,16.5 20.5,12 26,12Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startColor="#4CAF50"
+                android:endColor="#2196F3"
+                android:angle="135"
+                android:type="linear"/>
+        </aapt:attr>
+    </path>
+
+    <!-- 铃铛底部 -->
+    <path
+        android:pathData="M22,36V38C22,40.2 23.8,42 26,42C28.2,42 30,40.2 30,38V36H22Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startColor="#4CAF50"
+                android:endColor="#2196F3"
+                android:angle="0"
+                android:type="linear"/>
+        </aapt:attr>
+    </path>
+
+    <!-- 铃铛顶部 -->
+    <path
+        android:pathData="M26,8C27.1,8 28,8.9 28,10V12.3C27.4,12.1 26.7,12 26,12C25.3,12 24.6,12.1 24,12.3V10C24,8.9 24.9,8 26,8Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startColor="#4CAF50"
+                android:endColor="#2196F3"
+                android:angle="90"
+                android:type="linear"/>
+        </aapt:attr>
+    </path>
+</vector>

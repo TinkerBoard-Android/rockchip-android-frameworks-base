@@ -26,6 +26,9 @@ import com.android.systemui.qs.tiles.ColorInversionTile
 import com.android.systemui.qs.tiles.DreamTile
 import com.android.systemui.qs.tiles.FontScalingTile
 import com.android.systemui.qs.tiles.HearingDevicesTile
+//----rk-code----
+import com.android.systemui.qs.tiles.PCModeTile
+//---------------
 import com.android.systemui.qs.tiles.NightDisplayTile
 import com.android.systemui.qs.tiles.OneHandedModeTile
 import com.android.systemui.qs.tiles.ReduceBrightColorsTile
@@ -108,6 +111,14 @@ interface QSAccessibilityModule {
     @IntoMap
     @StringKey(DreamTile.TILE_SPEC)
     fun bindDreamTile(dreamTile: DreamTile): QSTileImpl<*>
+
+    //----rk-code----
+    /** Inject PCModeTile into tileMap in QSModule */
+    @Binds
+    @IntoMap
+    @StringKey(PCModeTile.TILE_SPEC)
+    fun bindPCModeTile(pcmodeTile: PCModeTile): QSTileImpl<*>
+    //---------------
 
     /** Inject FontScalingTile into tileMap in QSModule */
     @Binds

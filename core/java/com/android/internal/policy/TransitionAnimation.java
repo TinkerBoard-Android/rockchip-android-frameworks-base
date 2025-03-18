@@ -50,6 +50,9 @@ import android.media.Image;
 import android.media.ImageReader;
 import android.os.Handler;
 import android.os.UserHandle;
+//----rk-code----
+import android.provider.Settings;
+//---------------
 import android.util.Slog;
 import android.view.InflateException;
 import android.view.SurfaceControl;
@@ -363,6 +366,20 @@ public class TransitionAnimation {
         } else if (transit != TRANSIT_OLD_UNSET) {
             resId = updateToTranslucentAnimIfNeeded(resId, transit);
         }
+        //----rk-code----
+        try {
+            int enable = Settings.System.getInt(mContext.getContentResolver(), Settings.System.PC_MODE_ENABLED);
+            if (enable == 1) {
+                if (animAttr == R.styleable.WindowAnimation_taskToBackExitAnimation) {
+                    Slog.v(mTag, "force set task back anim to activity close exit");
+                    resId = R.anim.activity_translucent_close_exit;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        //---------------
+
         if (ResourceId.isValid(resId)) {
             return loadAnimationSafely(context, resId, mTag);
         }

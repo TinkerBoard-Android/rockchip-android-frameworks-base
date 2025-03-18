@@ -6507,6 +6507,12 @@ public final class Settings {
          * @hide
          */
         public static final String FORCE_TRAVERSAL_DISPLAY_LOCKED = "force_traversal_display_locked";
+
+	/**
+	 * Setting to force enable pc mode.
+         * @hide
+         */
+        public static final String PC_MODE_ENABLED = "pc_mode_enabled";
         //---------------
 
         /**

@@ -23,6 +23,9 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.drawable.Icon;
+//----rk-code----
+import android.provider.Settings;
+//---------------
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.SparseArray;
@@ -82,6 +85,17 @@ public class NavigationBarInflaterView extends FrameLayout {
     private static final String WEIGHT_CENTERED_SUFFIX = "WC";
     private static final String ABSOLUTE_SUFFIX = "A";
     private static final String ABSOLUTE_VERTICAL_CENTERED_SUFFIX = "C";
+
+    //----rk-code----
+    private static final String PC_MODE_ALL_APPS="pc_mode_all_apps";
+    private static final String PC_MODE_NAVAIGATION_APPS="pc_mode_navigation_apps";
+    private static final String PC_MODE_NAVIGATION_LAYOUT="pc_mode_all_apps,pc_mode_navigation_apps[8W];left[.1W];pc_mode_clock,pc_mode_notifications,pc_mode_quick_settings,back,home,pc_mode_battery";
+    //private static final String PC_MODE_NAVIGATION_LAYOUT="pc_mode_navigation_apps[8W];left[.1W];back,home,recent,pc_mode_battery";
+    private static final String PC_MODE_CLOCK="pc_mode_clock";
+    private static final String PC_MODE_QUICK_SETTINGS="pc_mode_quick_settings";
+    private static final String PC_MODE_BATTERY="pc_mode_battery";
+    private static final String PC_MODE_NOTIFICATIONS="pc_mode_notifications";
+    //---------------
 
     private static class Listener implements NavigationModeController.ModeChangedListener {
         private final WeakReference<NavigationBarInflaterView> mSelf;
@@ -162,7 +176,11 @@ public class NavigationBarInflaterView extends FrameLayout {
                 : mLauncherProxyService.shouldShowSwipeUpUI()
                         ? R.string.config_navBarLayoutQuickstep
                         : R.string.config_navBarLayout;
-        return getContext().getString(defaultResource);
+        //return getContext().getString(defaultResource);
+        //----rk-code----
+        boolean mPcmodeEnabled = Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0)==1;
+        return mPcmodeEnabled ? PC_MODE_NAVIGATION_LAYOUT:getContext().getString(defaultResource);
+        //--------------
     }
 
     private void onNavigationModeChanged(int mode) {
@@ -382,17 +400,29 @@ public class NavigationBarInflaterView extends FrameLayout {
     View createView(String buttonSpec, ViewGroup parent, LayoutInflater inflater) {
         View v = null;
         String button = extractButton(buttonSpec);
+        //----rk-code----
+        boolean mPcmodeEnabled = Settings.System.getInt(mContext.getContentResolver(),Settings.System.PC_MODE_ENABLED,0)==1;
+        //---------------
         if (LEFT.equals(button)) {
             button = extractButton(NAVSPACE);
         } else if (RIGHT.equals(button)) {
             button = extractButton(MENU_IME_ROTATE);
         }
         if (HOME.equals(button)) {
-            v = inflater.inflate(R.layout.home, parent, false);
+            //v = inflater.inflate(R.layout.home, parent, false);
+            //----rk-code----
+	        v = mPcmodeEnabled ? inflater.inflate(R.layout.pc_mode_home, parent, false):inflater.inflate(R.layout.home, parent, false);
+            //---------------
         } else if (BACK.equals(button)) {
-            v = inflater.inflate(R.layout.back, parent, false);
+            //v = inflater.inflate(R.layout.back, parent, false);
+            //----rk-code----
+	        v = mPcmodeEnabled ? inflater.inflate(R.layout.pc_mode_back, parent, false):inflater.inflate(R.layout.back, parent, false);
+            //---------------
         } else if (RECENT.equals(button)) {
-            v = inflater.inflate(R.layout.recent_apps, parent, false);
+            //v = inflater.inflate(R.layout.recent_apps, parent, false);
+            //----rk-code----
+            v = mPcmodeEnabled ? inflater.inflate(R.layout.pc_mode_recent_apps, parent, false):inflater.inflate(R.layout.recent_apps, parent, false);
+            //---------------
         } else if (MENU_IME_ROTATE.equals(button)) {
             v = inflater.inflate(R.layout.menu_ime, parent, false);
         } else if (NAVSPACE.equals(button)) {
@@ -420,6 +450,22 @@ public class NavigationBarInflaterView extends FrameLayout {
                     ((KeyButtonView) v).loadAsync(Icon.createWithResource(pkg, id));
                 }
             }
+            //----rk-code----
+        } else if (PC_MODE_ALL_APPS.equals(button)) {
+            v = inflater.inflate(R.layout.pc_mode_all_apps, parent, false);
+        } else if (PC_MODE_NAVAIGATION_APPS.equals(button)) {
+            v = inflater.inflate(R.layout.pc_mode_navigation_apps, parent, false);
+        } else if(PC_MODE_CLOCK.equals(button)){
+            v = inflater.inflate(R.layout.pc_mode_clock, parent, false);
+        } else if(PC_MODE_QUICK_SETTINGS.equals(button)){
+            v = inflater.inflate(R.layout.pc_mode_quick_settings_button,parent,false);
+        }else if(PC_MODE_NOTIFICATIONS.equals(button)) {
+            v = inflater.inflate(R.layout.pc_mode_notifications_button, parent, false);
+
+	    }else if(PC_MODE_BATTERY.equals(button)){
+            v = inflater.inflate(R.layout.pc_mode_battery_button, parent, false);
+            v.setTag("pc_mode_battery_button");
+            //---------------
         }
         return v;
     }
