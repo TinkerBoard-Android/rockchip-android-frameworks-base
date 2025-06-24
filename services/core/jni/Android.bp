@@ -90,10 +90,16 @@ cc_library_static {
         "frameworks/native/libs/ui/include",
         "system/gatekeeper/include",
         "system/memory/libmeminfo/include",
+        //-----------------------rk code----------
+        "hardware/rockchip/libhardware_rockchip/include/",
+        //----------------------------------------
     ],
 
     header_libs: [
         "bionic_libc_platform_headers",
+        //-----------------------rk code----------
+        "libhardware_rockchip_headers",
+        //----------------------------------------
     ],
 }
 
@@ -207,6 +213,9 @@ cc_defaults {
         "android_location_flags_c_lib",
         "server_configurable_flags",
         "service.incremental",
+        //-----------------------rk code----------
+        "rockchip.hardware.tv.input-V3-ndk",
+        //----------------------------------------
     ],
 
     static_libs: [

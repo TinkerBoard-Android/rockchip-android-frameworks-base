@@ -4240,6 +4240,19 @@ public final class TvInputManager {
             }
         }
 
+        //-----------------------rk code----------
+        /**
+         * @hide
+         */
+        public void sendAppPrivateCommand(@NonNull String action, @NonNull Bundle data) {
+            try {
+                mInterface.sendAppPrivateCommand(action, data);
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        //----------------------------------------
+
         /** @removed */
         @SystemApi
         public boolean dispatchKeyEventToHdmi(KeyEvent event) {
