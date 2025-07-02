@@ -352,6 +352,12 @@ public class ComputerEngine implements Computer {
             mSettings.dumpPackagesLPr(pw, packageName, permissionNames, dumpState, checkin);
         }
 
+        //------rk-code---------------------------------
+        public void dumpPackagePerformanceMode(PrintWriter pw, DumpState dumpState) {
+            mSettings.dumpPackagePerformanceMode(pw, dumpState);
+        }
+        //----------------------------------------------
+
         public void dumpKeySet(PrintWriter pw, String packageName, DumpState dumpState) {
             mSettings.getKeySetManagerService().dumpLPr(pw, packageName, dumpState);
         }
@@ -5958,6 +5964,13 @@ public class ComputerEngine implements Computer {
             boolean checkin) {
         mSettings.dumpPackages(pw, packageName, permissionNames, dumpState, checkin);
     }
+
+    //------rk-code---------------------------------
+    @Override
+    public void dumpPackagePerformanceMode(@NonNull PrintWriter pw, @NonNull DumpState dumpState) {
+        mSettings.dumpPackagePerformanceMode(pw, dumpState);
+    }
+    //----------------------------------------------
 
     @Override
     public void dumpKeySet(@NonNull PrintWriter pw, @NonNull String packageName,

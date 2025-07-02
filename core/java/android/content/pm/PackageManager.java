@@ -5927,6 +5927,26 @@ public abstract class PackageManager {
                 "getPackageInfoAsUser not implemented in subclass");
     }
 
+    //------rk-code---------------------------------
+    /**
+     * @return whether a given package should running with performance mode.
+     *
+     * @hide
+     */
+    public int getPackagePerformanceMode(@NonNull String packageName) {
+        throw new UnsupportedOperationException(
+            "getPackagePerformanceMode not implemented in subclass");
+    }
+
+    /**
+     * @hide
+     */
+    public void setPackagePerformanceMode(@NonNull String packageName) {
+        throw new UnsupportedOperationException(
+            "getPackagePerformanceMode not implemented in subclass");
+    }
+    //----------------------------------------------
+
     /**
      * Map from the current package names in use on the device to whatever
      * the current canonical name of that package is.

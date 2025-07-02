@@ -3465,12 +3465,27 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     }
 
     boolean allResumedActivitiesIdle() {
+        //------rk-code---------------------------------
+        ActivityRecord focusedActivity = null;
+        int mode = 0;
+        //----------------------------------------------
+
         for (int displayNdx = getChildCount() - 1; displayNdx >= 0; --displayNdx) {
             final DisplayContent display = getChildAt(displayNdx);
             if (display.isSleeping()) {
                 // No resumed activities while display is sleeping.
                 continue;
             }
+
+            //------rk-code---------------------------------
+            // If the focused root task is not null or not empty, there should have some activities
+            // resuming or resumed. Make sure these activities are idle.
+            final Task rootTask = display.getFocusedRootTask();
+            if (rootTask == null || !rootTask.hasActivity()) {
+                continue;
+            }
+            focusedActivity = rootTask.getResumedActivity();
+            //----------------------------------------------
 
             final boolean foundNotIdle = display.forAllLeafTasks(task -> {
                 if (!task.isVisibleRequested()) {
@@ -3506,8 +3521,25 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 return false;
             }
         }
-        // End power mode launch when idle.
-        mService.endPowerMode(ActivityTaskManagerService.POWER_MODE_REASON_START_ACTIVITY);
+
+        //------rk-code---------------------------------
+        if (focusedActivity != null) {
+            try {
+                mode = AppGlobals.getPackageManager().getPackagePerformanceMode(
+                        focusedActivity.mActivityComponent.toString());
+            } catch (RemoteException e) {
+            }
+            Slog.v(TAG_TASKS, "getPackagePerformanceMode -- "
+                + focusedActivity.mActivityComponent.toString()
+                + " -- " + focusedActivity.packageName
+                + " -- mode=" + mode);
+        }
+        if (mode == 0) {
+            // End power mode launch when idle.
+            mService.endPowerMode(ActivityTaskManagerService.POWER_MODE_REASON_START_ACTIVITY);
+        }
+        //----------------------------------------------
+
         return true;
     }
 
