@@ -39,6 +39,10 @@ import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 
+//------rk-code---------------------------------
+import android.os.SystemClock;
+//----------------------------------------------
+
 /**
  * Class to describe an alarm that is used to the set the kernel timer that returns when the timer
  * expires. The timer will wake up the device if the alarm is a "wakeup" alarm.
@@ -324,6 +328,11 @@ class Alarm {
         if (isRtc) {
             ipw.print(sdf.format(new Date(origWhen)));
         } else {
+            //------rk-code---------------------------------
+            long rtcTime = System.currentTimeMillis() - SystemClock.elapsedRealtime() + origWhen;
+            ipw.print(sdf.format(new Date(rtcTime)));
+            ipw.print("=");
+            //----------------------------------------------
             TimeUtils.formatDuration(origWhen, nowELAPSED, ipw);
         }
         ipw.print(" window=");

@@ -193,6 +193,12 @@ import java.util.TreeSet;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
+//------rk-code---------------------------------
+import android.os.SystemProperties;
+import com.android.server.SystemConfig;
+import java.text.ParseException;
+//----------------------------------------------
+
 /**
  * Alarm manager implementation.
  *
@@ -274,6 +280,19 @@ public class AlarmManagerService extends SystemService {
     private long mNextNonWakeUpSetAt;
     private long mLastWakeup;
     private long mLastTrigger;
+
+    //------rk-code---------------------------------
+    static final int FLAG_WHITELIST = 1 << 7;
+    static int heartBeatAlignInterval = 5;
+    static boolean heartBeatAlignEnable = false;
+    static final String HEARTBEATALIGNENABLE_PROPERTY = "persist.sys.heartbeatalign_enable";
+    static final String HEARTBEATALIGNINTERVAL_PROPERTY = "persist.sys.heartbeatalign_interval";
+
+    ArraySet<String> mWakeupAlarmAlignWhitelist = new ArraySet<>();
+
+    SimpleDateFormat sdfss = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
+    SimpleDateFormat sdftt = new SimpleDateFormat("HH:mm:ss.SSS");
+    //----------------------------------------------
 
     private long mLastTickSet;
     private long mLastTickReceived;
@@ -668,6 +687,13 @@ public class AlarmManagerService extends SystemService {
         static final String KEY_MIN_INTERVAL = "min_interval";
         @VisibleForTesting
         static final String KEY_MAX_INTERVAL = "max_interval";
+        //------rk-code---------------------------------
+        @VisibleForTesting
+        static final String KEY_HEARTBEATALIGN_ENABLE = "heartBeatAlignEnable";
+        @VisibleForTesting
+        static final String KEY_HEARTBEATALIGN_INTERVAL = "heartBeatAlignInterval";
+        //----------------------------------------------
+
         @VisibleForTesting
         static final String KEY_MIN_WINDOW = "min_window";
         @VisibleForTesting
@@ -1113,6 +1139,16 @@ public class AlarmManagerService extends SystemService {
             TimeUtils.formatDuration(MAX_INTERVAL, pw);
             pw.println();
 
+            //------rk-code---------------------------------
+            pw.print(KEY_HEARTBEATALIGN_INTERVAL);
+            pw.print("=");
+            TimeUtils.formatDuration(heartBeatAlignInterval, pw);
+            pw.println();
+
+            pw.print(KEY_HEARTBEATALIGN_ENABLE, heartBeatAlignEnable);
+            pw.println();
+            //----------------------------------------------
+
             pw.print(KEY_MIN_WINDOW);
             pw.print("=");
             TimeUtils.formatDuration(MIN_WINDOW, pw);
@@ -1318,6 +1354,14 @@ public class AlarmManagerService extends SystemService {
     AlarmManagerService(Context context, Injector injector) {
         super(context);
         mInjector = injector;
+        //------rk-code---------------------------------
+        heartBeatAlignEnable = SystemProperties.getBoolean(HEARTBEATALIGNENABLE_PROPERTY, false);
+        heartBeatAlignInterval = SystemProperties.getInt(HEARTBEATALIGNINTERVAL_PROPERTY, 5);
+        mWakeupAlarmAlignWhitelist = SystemConfig.getInstance().getWakeupAlarmAlignWhitelist();
+        if (mWakeupAlarmAlignWhitelist != null) {
+            Slog.d(TAG, "mWakeupAlarmAlignWhitelist=" + mWakeupAlarmAlignWhitelist);
+        }
+        //----------------------------------------------
     }
 
     public AlarmManagerService(Context context) {
@@ -2259,6 +2303,24 @@ public class AlarmManagerService extends SystemService {
             String listenerTag, int flags, WorkSource workSource,
             AlarmManager.AlarmClockInfo alarmClock, int callingUid, String callingPackage,
             Bundle idleOptions, int exactAllowReason) {
+        //------rk-code---------------------------------
+        boolean isWakeupAlarm = (type == RTC_WAKEUP || type == ELAPSED_REALTIME_WAKEUP);
+        Slog.d(TAG, String.format("setImplLocked() callingPackage=%s isWakeupAlarm=%b when=%d whenElapsed=%d " +
+                "windowLength=%d", callingPackage, isWakeupAlarm, when, whenElapsed, windowLength));
+        if (isWakeupAlarm && (mWakeupAlarmAlignWhitelist.contains(callingPackage)/* || windowLength == 0*/)) {
+            flags |= FLAG_WHITELIST;
+            Slog.d(TAG, String.format("windowLength=%d or Whitelist, add FLAG_WHITELIST", windowLength));
+        }
+
+        if (heartBeatAlignEnable && (flags & FLAG_WHITELIST) == 0) {
+            long diff = adjustTriggerTimeToHeartBeatAlign(whenElapsed);
+            // Slog.d(TAG, String.format("Old value: when=%d, whenElapsed=%d, diff=%d", when, whenElapsed, diff));
+            whenElapsed += diff;
+            when += diff;
+            // Slog.d(TAG, String.format("New value: when=%d, whenElapsed=%d", when, whenElapsed));
+        }
+        //----------------------------------------------
+
         final Alarm a = new Alarm(type, when, whenElapsed, windowLength, interval,
                 operation, directReceiver, listenerTag, workSource, flags, alarmClock,
                 callingUid, callingPackage, idleOptions, exactAllowReason);
@@ -2867,6 +2929,33 @@ public class AlarmManagerService extends SystemService {
             return (uid > 0) ? hasScheduleExactAlarmInternal(packageName, uid) : false;
         }
 
+        //------rk-code---------------------------------
+        @Override
+        public void setHeartBeatAlignEnable(String enable) {
+            setHeartBeatAlignEnableImpl(enable);
+        }
+
+        @Override
+        public void setHeartBeatAlignInterval(String interval) {
+            setHeartBeatAlignIntervalImpl(interval);
+        }
+
+        @Override
+        public String[] getWakeupAlarmAlignWhitelistPkg() {
+            return getWakeupAlarmAlignWhitelistPkgImpl();
+        }
+
+        @Override
+        public void addWakeupAlarmAlignWhitelistPkg(String packageName) {
+            addWakeupAlarmAlignWhitelistPkgImpl(packageName);
+        }
+
+        @Override
+        public void removeWakeupAlarmAlignWhitelistPkg(String packageName) {
+            removeWakeupAlarmAlignWhitelistPkgImpl(packageName);
+        }
+        //----------------------------------------------
+
         @EnforcePermission(android.Manifest.permission.SET_TIME)
         @Override
         public boolean setTime(@CurrentTimeMillisLong long millis) {
@@ -2981,6 +3070,106 @@ public class AlarmManagerService extends SystemService {
                 packageName, UserHandle.of(userId));
     }
 
+    //------rk-code---------------------------------
+    private boolean isHeartBeatAlignPoint(long rtcTime, int alignLength) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(rtcTime);
+        int minutes = calendar.get(Calendar.MINUTE);
+        int seconds = calendar.get(Calendar.SECOND);
+        return (seconds == 0 && (minutes % alignLength == 0));
+    }
+
+    private long adjustTriggerTimeInternal(long rtcTime, int alignLength) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(rtcTime);
+        int minutes = calendar.get(Calendar.MINUTE);
+        int seconds = calendar.get(Calendar.SECOND);
+
+        if (minutes % alignLength == 0 && seconds == 0) {
+            return rtcTime;
+        }
+        int nextAlignedMinute = ((minutes / alignLength) + 1) * alignLength;
+        if (nextAlignedMinute >= 60) {
+            calendar.add(Calendar.HOUR_OF_DAY, 1);
+            nextAlignedMinute = 0;
+        }
+        calendar.set(Calendar.MINUTE, nextAlignedMinute);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        return calendar.getTimeInMillis();
+    }
+
+    private long adjustTriggerTimeToHeartBeatAlign(long whenElapsed) {
+        sdftt.setTimeZone(TimeZone.getTimeZone("GMT"));
+
+        long nowRTC = mInjector.getCurrentTimeMillis();
+        long nowElapsed = mInjector.getElapsedRealtimeMillis();
+        long triggerTime = whenElapsed + (nowRTC - nowElapsed);
+        /*
+        Slog.d(TAG, String.format("oldAlarm=%s interval=%s", sdfss.format(new Date(triggerTime)),
+                sdftt.format(new Date(triggerTime - nowRTC))));
+        */
+        triggerTime -= (triggerTime % 1000);
+        long adjustedRtcTime = adjustTriggerTimeInternal(triggerTime, heartBeatAlignInterval);
+
+        if (adjustedRtcTime < nowRTC + mConstants.MIN_FUTURITY) {
+            Slog.d(TAG, String.format("adjustedRtcTime=%s is adjusted to past", sdfss.format(new Date(adjustedRtcTime))));
+            if (isHeartBeatAlignPoint(nowRTC, heartBeatAlignInterval)) {
+                nowRTC += mConstants.MIN_FUTURITY;
+            }
+            nowRTC -= (nowRTC % 1000);
+            adjustedRtcTime = adjustTriggerTimeInternal(nowRTC, heartBeatAlignInterval);
+        }
+
+        nowRTC = mInjector.getCurrentTimeMillis();
+        nowElapsed = mInjector.getElapsedRealtimeMillis();
+        final long adjustedWhenElapsed = adjustedRtcTime - (nowRTC - nowElapsed);
+
+        /*
+        Slog.d(TAG, String.format("newAlarm=%s interval=%s diff=%s", sdfss.format(new Date(adjustedRtcTime)),
+                sdftt.format(new Date(adjustedRtcTime - nowRTC)), sdftt.format(new Date(adjustedRtcTime - triggerTime))));
+        Slog.d(TAG, String.format("whenElapsed=%d adjustedWhenElapsed=%d diff=%s", whenElapsed, adjustedWhenElapsed,
+                sdftt.format(new Date(Math.abs(whenElapsed - adjustedWhenElapsed)))));
+        */
+        return (adjustedWhenElapsed - whenElapsed);
+    }
+
+    public void setHeartBeatAlignEnableImpl(String enable) {
+        Slog.d(TAG, "setHeartBeatAlignEnableImpl enable=" + enable);
+        if ("true".equalsIgnoreCase(enable)) {
+            heartBeatAlignEnable = true;
+        } else if ("false".equalsIgnoreCase(enable)) {
+            heartBeatAlignEnable = false;
+        }
+        SystemProperties.set(HEARTBEATALIGNENABLE_PROPERTY, Boolean.toString(heartBeatAlignEnable));
+    }
+
+    public void setHeartBeatAlignIntervalImpl(String interval) {
+        Slog.d(TAG, "setHeartBeatAlignIntervalImpl interval=" + interval);
+        heartBeatAlignInterval = Integer.parseInt(interval);
+        SystemProperties.set(HEARTBEATALIGNINTERVAL_PROPERTY, String.valueOf(heartBeatAlignInterval));
+    }
+
+    public String[] getWakeupAlarmAlignWhitelistPkgImpl() {
+        String[] stringArray = new String[mWakeupAlarmAlignWhitelist.size()];
+        int i = 0;
+        for (String s : mWakeupAlarmAlignWhitelist) {
+            stringArray[i++] = s;
+        }
+        return stringArray;
+    }
+
+    public void addWakeupAlarmAlignWhitelistPkgImpl(String packageName) {
+        Slog.d(TAG, "mWakeupAlarmAlignWhitelist add package=" + packageName);
+        mWakeupAlarmAlignWhitelist.add(packageName);
+    }
+
+    public void removeWakeupAlarmAlignWhitelistPkgImpl(String packageName) {
+        Slog.d(TAG, "mWakeupAlarmAlignWhitelist remove package=" + packageName);
+        mWakeupAlarmAlignWhitelist.remove(packageName);
+    }
+    //----------------------------------------------
+
     @NeverCompile // Avoid size overhead of debugging code.
     void dumpImpl(IndentingPrintWriter pw) {
         synchronized (mLock) {
@@ -2989,6 +3178,18 @@ public class AlarmManagerService extends SystemService {
 
             mConstants.dump(pw);
             pw.println();
+
+            //------rk-code---------------------------------
+            pw.println("Wakeup Alarm Align Whitelist:");
+            pw.increaseIndent();
+            if (!mWakeupAlarmAlignWhitelist.isEmpty()) {
+                for (String element : mWakeupAlarmAlignWhitelist) {
+                    pw.println("package: " + element);
+                }
+            }
+            pw.decreaseIndent();
+            pw.println();
+            //----------------------------------------------
 
             pw.println("Feature Flags:");
             pw.increaseIndent();
@@ -3870,6 +4071,14 @@ public class AlarmManagerService extends SystemService {
             }
             final long first = mAlarmStore.getNextDeliveryTime();
             if (firstWakeup != 0) {
+                /*
+                //------rk-code---------------------------------
+                if (heartBeatAlignEnable && firstWakeup == mLastWakeup + WAKEUP_INTERVAL) {
+                    Slog.d(TAG, "the firstWakeup == mLastWakeup + WAKEUP_INTERVAL");
+                    firstWakeup = adjustTriggerTimeToHeartBeatAlign(firstWakeup);
+                }
+                //----------------------------------------------
+                */
                 mNextWakeup = firstWakeup;
                 mNextWakeUpSetAt = nowElapsed;
                 setLocked(ELAPSED_REALTIME_WAKEUP, firstWakeup);

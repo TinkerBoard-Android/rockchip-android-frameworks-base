@@ -322,6 +322,10 @@ public class SystemConfig {
     // Package names that are exempted from private API blacklisting
     final ArraySet<String> mHiddenApiPackageWhitelist = new ArraySet<>();
 
+    //------rk-code---------------------------------
+    final ArraySet<String> mWakeupAlarmAlignWhitelist = new ArraySet<>();
+    //----------------------------------------------
+
     // The list of carrier applications which should be disabled until used.
     // This function suppresses update notifications for these pre-installed apps.
     // In SubscriptionInfoUpdater, the listed applications are disabled until used when all of the
@@ -492,6 +496,10 @@ public class SystemConfig {
     public ArraySet<String> getHiddenApiWhitelistedApps() {
         return mHiddenApiPackageWhitelist;
     }
+
+    //------rk-code---------------------------------
+    public ArraySet<String> getWakeupAlarmAlignWhitelist() { return mWakeupAlarmAlignWhitelist; }
+    //----------------------------------------------
 
     public ArraySet<ComponentName> getDefaultVrComponents() {
         return mDefaultVrComponents;
@@ -1449,6 +1457,18 @@ public class SystemConfig {
                         }
                         XmlUtils.skipCurrentTag(parser);
                     } break;
+                    //------rk-code---------------------------------
+                    case "wakeup-alarmalign-whitelist": {
+                        String pkgname = parser.getAttributeValue(null, "package");
+                        if (pkgname == null) {
+                            Slog.w(TAG, "<" + name + "> without package in "
+                                    + permFile + " at " + parser.getPositionDescription());
+                        } else {
+                            mWakeupAlarmAlignWhitelist.add(pkgname);
+                        }
+                        XmlUtils.skipCurrentTag(parser);
+                    } break;
+                    //----------------------------------------------
                     case "allow-association": {
                         if (allowAssociations) {
                             String target = parser.getAttributeValue(null, "target");

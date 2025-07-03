@@ -214,3 +214,11 @@ prebuilt_etc {
     src: "com.android.systemui.xml",
     filename_from_src: true,
 }
+
+//------rk-code---------------------------------
+prebuilt_etc {
+    name: "wakeup-alarmalign-whitelist.xml",
+    sub_dir: "sysconfig",
+    src: "wakeup-alarmalign-whitelist.xml",
+}
+//----------------------------------------------
