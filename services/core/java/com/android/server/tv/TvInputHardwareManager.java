@@ -19,6 +19,9 @@ package com.android.server.tv;
 import static android.media.tv.TvInputManager.INPUT_STATE_CONNECTED;
 import static android.media.tv.TvInputManager.INPUT_STATE_CONNECTED_STANDBY;
 import static android.media.tv.TvInputManager.INPUT_STATE_DISCONNECTED;
+//-----------------------rk code----------
+import static android.media.tv.TvInputManager.TV_MESSAGE_KEY_SUBTYPE;
+//----------------------------------------
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -40,6 +43,9 @@ import android.media.AudioPatch;
 import android.media.AudioPort;
 import android.media.AudioPortConfig;
 import android.media.AudioSystem;
+//-----------------------rk code----------
+import android.media.AudioPreviewThread;
+//----------------------------------------
 import android.media.tv.ITvInputHardware;
 import android.media.tv.ITvInputHardwareCallback;
 import android.media.tv.TvInputHardwareInfo;
@@ -111,6 +117,9 @@ class TvInputHardwareManager implements TvInputHal.Callback {
     private final Map<String, List<String>> mHdmiParentInputMap = new ArrayMap<>();
 
     private final AudioManager mAudioManager;
+//-----------------------rk code----------
+    private final AudioPreviewThread mAudioPreviewThread;
+//----------------------------------------
     private final IHdmiHotplugEventListener mHdmiHotplugEventListener =
             new HdmiHotplugEventListener();
     private final IHdmiDeviceEventListener mHdmiDeviceEventListener = new HdmiDeviceEventListener();
@@ -139,6 +148,9 @@ class TvInputHardwareManager implements TvInputHal.Callback {
         mContext = context;
         mListener = listener;
         mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+//-----------------------rk code----------
+        mAudioPreviewThread = new AudioPreviewThread(context);
+//----------------------------------------
         mHal.init();
     }
 
@@ -288,6 +300,18 @@ class TvInputHardwareManager implements TvInputHal.Callback {
     @Override
     public void onTvMessage(int deviceId, int type, Bundle data) {
         synchronized (mLock) {
+            //-----------------------rk code----------
+            if (null != data) {
+                String subType = data.getString(TV_MESSAGE_KEY_SUBTYPE);
+                if ("audio_present=1".equals(subType)) {
+                    if (null != mAudioPreviewThread)
+                        mAudioPreviewThread.startAudioPreview();
+                } else if ("audio_present=0".equals(subType)) {
+                    if (null != mAudioPreviewThread)
+                        mAudioPreviewThread.stopAudioPreview();
+                }
+            }
+            //----------------------------------------
             String inputId = mHardwareInputIdMap.get(deviceId);
             if (inputId == null) {
                 return;
@@ -974,6 +998,10 @@ class TvInputHardwareManager implements TvInputHal.Callback {
             @Override
             public void onServiceDied() {
                 synchronized (mImplLock) {
+//-----------------------rk code----------
+                    if (null != mAudioPreviewThread)
+                        mAudioPreviewThread.stopAudioPreview();
+//----------------------------------------
                     mAudioSource = null;
                     mAudioSink.clear();
                     if (mAudioPatch != null) {
@@ -1097,6 +1125,8 @@ class TvInputHardwareManager implements TvInputHal.Callback {
                         result = mHal.removeStream(mInfo.getDeviceId(), mActiveConfig);
                         //-----------------------rk code----------
                         Slog.w(TAG, "setSurface null and end removestream " + mActiveConfig);
+                        if (null != mAudioPreviewThread)
+                            mAudioPreviewThread.stopAudioPreview();
                         //----------------------------------------
                         mActiveConfig = null;
                     } else {
