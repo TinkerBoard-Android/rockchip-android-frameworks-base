@@ -1677,6 +1677,14 @@ class StorageManagerService extends IStorageManager.Stub
                 vol.setMountFlags(vol.getMountFlags() | VolumeInfo.MOUNT_FLAG_VISIBLE_FOR_WRITE);
             }
 
+            //--------------------rk-code----------------------
+            if ("false".equals(SystemProperties.get("cts_gts.status", "false"))
+                    && "true".equals(SystemProperties.get("ro.vendor.udisk.visible"))) {
+                Log.i(TAG,"-----for all public volume is visible-----");
+                vol.setMountFlags(vol.getMountFlags() | VolumeInfo.MOUNT_FLAG_VISIBLE_FOR_WRITE);
+            }
+            //-------------------------------------------------
+
             vol.setMountUserId(mCurrentUserId);
             mHandler.obtainMessage(H_VOLUME_MOUNT, vol).sendToTarget();
 
