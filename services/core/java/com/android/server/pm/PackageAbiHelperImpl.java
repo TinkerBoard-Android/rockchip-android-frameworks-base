@@ -349,7 +349,9 @@ final class PackageAbiHelperImpl implements PackageAbiHelper {
     @Override
     @SuppressWarnings("AndroidFrameworkCompatChange") // the check is before the apk is installed
     public Pair<Abis, NativeLibraryPaths> derivePackageAbi(AndroidPackage pkg, boolean isSystemApp,
-            boolean isUpdatedSystemApp, String cpuAbiOverride, File appLib32InstallDir)
+            //----------------------rk code---------------------------
+            boolean isUpdatedSystemApp, String cpuAbiOverride, File appLib32InstallDir, String forcePrimaryCpuAbi)
+            //--------------------------------------------------------
             throws PackageManagerException {
         // Give ourselves some initial paths; we'll come back for another
         // pass once we've determined ABI below.
@@ -531,6 +533,12 @@ final class PackageAbiHelperImpl implements PackageAbiHelper {
 
         // Now that we've calculated the ABIs and determined if it's an internal app,
         // we will go ahead and populate the nativeLibraryPath.
+
+        //----------------------rk code---------------------------
+        if (null != forcePrimaryCpuAbi && !"".equals(forcePrimaryCpuAbi)) {
+            primaryCpuAbi = forcePrimaryCpuAbi;
+        }
+        //--------------------------------------------------------
 
         final Abis abis = new Abis(primaryCpuAbi, secondaryCpuAbi);
         return new Pair<>(abis,

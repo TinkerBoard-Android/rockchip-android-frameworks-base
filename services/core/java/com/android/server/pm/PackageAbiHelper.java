@@ -54,7 +54,9 @@ public interface PackageAbiHelper {
      * If {@code extractLibs} is true, native libraries are extracted from the app if required.
      */
     Pair<Abis, NativeLibraryPaths> derivePackageAbi(AndroidPackage pkg, boolean isSystemApp,
-            boolean isUpdatedSystemApp, String cpuAbiOverride, File appLib32InstallDir)
+            //----------------------rk code---------------------------
+            boolean isUpdatedSystemApp, String cpuAbiOverride, File appLib32InstallDir, String forcePrimaryCpuAbi)
+            //--------------------------------------------------------
             throws PackageManagerException;
 
     /**

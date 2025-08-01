@@ -177,6 +177,13 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+//----------------------rk code---------------------------
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.util.HashSet;
+//--------------------------------------------------------
+
 /**
  * Holds information about dynamic settings.
  */
@@ -404,6 +411,11 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     private final File mBackupStoppedPackagesFilename;
     /** The top level directory in configfs for sdcardfs to push the package->uid,userId mappings */
     private final File mKernelMappingFilename;
+
+    //----------------------rk code---------------------------
+    private final File mPrebundledPackagesFilename;
+    private final HashSet<String> mPrebundledPackages = new HashSet<String>();
+    //--------------------------------------------------------
 
     // Lock for user package restrictions operations.
     private final Object mPackageRestrictionsLock = new Object();
@@ -665,6 +677,10 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         mKernelMappingFilename = null;
         mDomainVerificationManager = null;
 
+        //----------------------rk code---------------------------
+        mPrebundledPackagesFilename = null;
+        //--------------------------------------------------------
+
         registerObservers();
         Watchable.verifyWatchedAttributes(this, mObserver);
 
@@ -729,6 +745,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         FileUtils.setPermissions(mPackageListFilename, 0640, SYSTEM_UID, PACKAGE_INFO_GID);
 
         //------rk-code---------------------------------
+        mPrebundledPackagesFilename = new File(mSystemDir, "prebundled-packages.list");
         File packagePerformanceInfoFile = new File("/odm/etc/package_performance.xml");
         if (!mSettingsFilename.exists()) {
             if (packagePerformanceInfoFile.exists()) {
@@ -812,6 +829,9 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         mStoppedPackagesFilename = null;
         mBackupStoppedPackagesFilename = null;
         mKernelMappingFilename = null;
+        //----------------------rk code---------------------------
+        mPrebundledPackagesFilename = null;
+        //--------------------------------------------------------
 
         mDomainVerificationManager = r.mDomainVerificationManager;
 
@@ -2988,6 +3008,62 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                 .getAbsolutePath());
         writeIntToFile(removeUserIdFile, userId);
     }
+
+    //----------------------rk code---------------------------
+    void writePrebundledPackagesLPr() {
+        if (null == mPrebundledPackagesFilename) {
+            Slog.e(PackageManagerService.TAG, "writePrebundledPackagesLPr but mPrebundledPackagesFilename is null");
+            return;
+        }
+        PrintWriter writer = null;
+        try {
+            writer = new PrintWriter(
+                    new BufferedWriter(new FileWriter(mPrebundledPackagesFilename, false)));
+            for (String packageName : mPrebundledPackages) {
+                writer.println(packageName);
+            }
+        } catch (IOException e) {
+            Slog.e(PackageManagerService.TAG, "Unable to write prebundled package list", e);
+        } finally {
+            if (writer != null) {
+                writer.close();
+            }
+        }
+    }
+
+   void readPrebundledPackagesLPr() {
+        if (null == mPrebundledPackagesFilename || !mPrebundledPackagesFilename.exists()) {
+            return;
+        }
+        BufferedReader reader = null;
+        try {
+            reader = new BufferedReader(new FileReader(mPrebundledPackagesFilename));
+            String packageName = reader.readLine();
+            while (packageName != null) {
+                if (!TextUtils.isEmpty(packageName)) {
+                    mPrebundledPackages.add(packageName);
+                }
+                packageName = reader.readLine();
+            }
+        } catch (IOException e) {
+            Slog.e(PackageManagerService.TAG, "Unable to read prebundled package list", e);
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (IOException e) {}
+            }
+        }
+    }
+
+    void markPrebundledPackageInstalledLPr(String packageName) {
+        mPrebundledPackages.add(packageName);
+    }
+
+    boolean wasPrebundledPackageInstalledLPr(String packageName) {
+        return mPrebundledPackages.contains(packageName);
+    }
+    //----------------------------------------------------------
 
     void writeKernelMappingLPr() {
         if (mKernelMappingFilename == null) return;

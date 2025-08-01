@@ -207,6 +207,15 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 
+//----------------------rk code---------------------------
+import static android.content.pm.PackageManager.INSTALL_FAILED_UNINSTALLED_PREBUNDLE;
+import static android.content.pm.PackageParser.isDeleteApk;
+import static android.content.pm.PackageParser.readDeleteFile;
+import android.content.pm.PackageParser;
+import android.content.pm.PackageParser.SigningDetails.SignatureSchemeVersion;
+import java.io.BufferedWriter;
+import java.io.FileWriter;
+//--------------------------------------------------------
 
 final class InstallPackageHelper {
     // One minute over PM WATCHDOG_TIMEOUT
@@ -1952,7 +1961,9 @@ final class InstallPackageHelper {
                             derivedAbi = mPackageAbiHelper.derivePackageAbi(parsedPackage,
                             systemApp, (isUpdatedSystemAppFromExistingSetting
                                     || isUpdatedSystemAppInferred), abiOverride,
-                            ScanPackageUtils.getAppLib32InstallDir());
+                            //----------------------rk code---------------------------
+                            ScanPackageUtils.getAppLib32InstallDir(), null);
+                            //--------------------------------------------------------
                     derivedAbi.first.applyTo(parsedPackage);
                     derivedAbi.second.applyTo(parsedPackage);
                 } catch (PackageManagerException pme) {
@@ -3826,6 +3837,24 @@ final class InstallPackageHelper {
             Log.d(TAG, "Scanning app dir " + scanDir + " scanFlags=" + scanFlags
                     + " flags=0x" + Integer.toHexString(parseFlags));
         }
+
+        //----------------------rk code---------------------------
+        ArrayList<String> list = new ArrayList<String>();
+        boolean isPrebundled = (parseFlags & ParsingPackageUtils.PARSE_IS_PREBUNDLED_DIR) != 0;
+        if (isPrebundled) {
+            synchronized (mPm.mPackages) {
+                mPm.mSettings.readPrebundledPackagesLPr();
+            }
+        }
+
+        if (scanDir.getAbsolutePath().contains(mPm.BUNDLED_UNINSTALL_GONE_DIR)) {
+            if (!readDeleteFile(list)) {
+                Log.e(TAG, "read data failed");
+                return;
+            }
+        }
+        //--------------------------------------------------------
+
         ParallelPackageParser parallelPackageParser =
                 new ParallelPackageParser(packageParser, executorService);
 
@@ -3844,6 +3873,17 @@ final class InstallPackageHelper {
                 Log.w(TAG, "Dropping cache of " + file.getAbsolutePath());
                 cacher.cleanCachedResult(file);
             }
+            //----------------------rk code---------------------------
+            if (file.getAbsolutePath().contains(mPm.BUNDLED_UNINSTALL_GONE_DIR)) {
+                if (list != null && list.size() > 0) {
+                    final boolean isdeleteApk = isDeleteApk(file,parseFlags,list);
+                    if (isdeleteApk) {
+                        // Ignore deleted bundled apps
+                        continue;
+                    }
+               }
+            }
+            //--------------------------------------------------------
             parallelPackageParser.submit(file, parseFlags);
             fileCount++;
         }
@@ -3889,6 +3929,13 @@ final class InstallPackageHelper {
                 mRemovePackageHelper.removeCodePath(parseResult.scanFile);
             }
         }
+        //----------------------rk code---------------------------
+        if (isPrebundled) {
+            synchronized (mPm.mPackages) {
+                mPm.mSettings.writePrebundledPackagesLPr();
+            }
+        }
+        //--------------------------------------------------------
     }
 
     /**
@@ -4017,6 +4064,9 @@ final class InstallPackageHelper {
 
         final Pair<ScanResult, Boolean> scanResultPair = scanPackageForInitLI(
                 parsedPackage, parseFlags, scanFlags, user);
+        //----------------------rk code---------------------------
+        if (null == scanResultPair) return null;
+        //--------------------------------------------------------
         final ScanResult scanResult = scanResultPair.first;
         boolean shouldHideSystemApp = scanResultPair.second;
         final InstallRequest installRequest = new InstallRequest(
@@ -4252,6 +4302,34 @@ final class InstallPackageHelper {
             @ParsingPackageUtils.ParseFlags int parseFlags,
             @PackageManagerService.ScanFlags int scanFlags,
             @Nullable UserHandle user) throws PackageManagerException {
+        //----------------------rk code---------------------------
+        if ((parseFlags & ParsingPackageUtils.PARSE_IS_PREBUNDLED_DIR) != 0) {
+            synchronized (mPm.mPackages) {
+                PackageSetting existingSettings = mPm.mSettings.getPackageLPr(parsedPackage.getPackageName());
+                if (mPm.mSettings.wasPrebundledPackageInstalledLPr(parsedPackage.getPackageName()) &&
+                        existingSettings == null) {
+                    // The prebundled app was installed at some point in time, but now it is
+                    // gone.  Assume that the user uninstalled it intentionally: do not reinstall.
+                    throw new PackageManagerException(INSTALL_FAILED_UNINSTALLED_PREBUNDLE,
+                            "skip reinstall for " + parsedPackage.getPackageName());
+                } else if (existingSettings != null
+                        && existingSettings.getVersionCode() >= parsedPackage.getTargetSdkVersion()) {
+                    String alreadyInstallPath = existingSettings.getPathString();
+                    if (null == alreadyInstallPath) {//maybe never enter this codes
+                        Slog.e(TAG, parsedPackage.getPackageName() + " already installed at " + alreadyInstallPath);
+                        return null;
+                    } else if (!alreadyInstallPath.contains(Environment.getPrebundledUninstallBackDirectory().getPath())
+                        && !alreadyInstallPath.contains(Environment.getPrebundledUninstallGoneDirectory().getPath())) {
+                        // This app is installed in a location that is not the prebundled location
+                        // and has a higher (or same) version as the prebundled one.  Skip
+                        // installing the prebundled version.
+                        Slog.d(TAG, parsedPackage.getPackageName() + " already installed at " + alreadyInstallPath + ", this app may be upgraed online.");
+                        return null; // return null so we still mark package as installed
+                    }
+                }
+            }
+        }
+        //--------------------------------------------------------
         final boolean scanSystemPartition =
                 (parseFlags & ParsingPackageUtils.PARSE_IS_SYSTEM_DIR) != 0;
         final ScanRequest initialScanRequest = prepareInitialScanRequest(parsedPackage, parseFlags,
@@ -4786,7 +4864,10 @@ final class InstallPackageHelper {
         if ((scanFlags & SCAN_AS_SYSTEM) != 0) {
             // We are scanning a system overlay. This can be the first scan of the
             // system/vendor/oem partition, or an update to the system overlay.
-            if ((parseFlags & ParsingPackageUtils.PARSE_IS_SYSTEM_DIR) == 0) {
+            //----------------------rk code---------------------------
+            if ((parseFlags & ParsingPackageUtils.PARSE_IS_SYSTEM_DIR) == 0
+                    && (parseFlags & ParsingPackageUtils.PARSE_IS_PREBUNDLED_DIR) == 0) {
+            //--------------------------------------------------------
                 // This must be an update to a system overlay. Immutable overlays cannot be
                 // upgraded.
                 if (!mPm.isOverlayMutable(pkg.getPackageName())) {

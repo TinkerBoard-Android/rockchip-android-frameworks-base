@@ -249,6 +249,11 @@ public class ParsingPackageUtils {
     public static final int PARSE_APK_IN_APEX = 1 << 9;
     public static final int PARSE_APEX = 1 << 10;
 
+    //----------------------rk code---------------------------
+    public static final int PARSE_IS_PREINSTALL = 1<<11;//need same as PackageParser
+    public static final int PARSE_IS_PREBUNDLED_DIR = 1<<12;//need same as PackageParser
+    //--------------------------------------------------------
+
     public static final int PARSE_CHATTY = 1 << 31;
 
     @IntDef(flag = true, prefix = { "PARSE_" }, value = {
