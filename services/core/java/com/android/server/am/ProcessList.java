@@ -133,6 +133,8 @@ import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 import android.view.Display;
 
+import android.rockchip.app.PlfEvent;
+
 import com.android.internal.annotations.CompositeRWLock;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -2860,6 +2862,9 @@ public final class ProcessList {
         }
         mService.mBatteryStatsService.noteProcessStart(app.processName, app.info.uid);
         checkSlow(app.getStartTime(), "startProcess: done updating battery stats");
+
+        PlfEvent.reportEvent(mService.mContext, PlfEvent.PLATFORM_EVENT_ACTIVITY_PROC_START, app.processName
+            + "=" + pid + "=" + app.getHostingRecord().getType());
 
         EventLog.writeEvent(EventLogTags.AM_PROC_START,
                 UserHandle.getUserId(app.getStartUid()), pid, app.getStartUid(),

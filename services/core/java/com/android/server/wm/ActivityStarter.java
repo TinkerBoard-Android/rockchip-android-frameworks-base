@@ -105,6 +105,7 @@ import android.app.WaitResult;
 import android.app.WindowConfiguration;
 import android.app.WindowConfiguration.WindowingMode;
 import android.app.compat.CompatChanges;
+import android.rockchip.app.PlfEvent;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.Disabled;
 import android.compat.annotation.EnabledSince;
@@ -1493,6 +1494,10 @@ class ActivityStarter {
             // If the caller didn't specify an explicit time tracker, we want to continue
             // tracking under any it has.
             r.appTimeTracker = sourceRecord.appTimeTracker;
+        }
+
+        if (intent.getComponent() != null) {
+            PlfEvent.reportEvent(mService.mContext, PlfEvent.PLATFORM_EVENT_ACTIVITY_START, intent.getComponent().flattenToString());
         }
 
         // Only allow app switching to be resumed if activity is not a restricted background

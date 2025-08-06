@@ -265,7 +265,13 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageEvents.Event;
 import android.app.usage.UsageStatsManager;
 import android.app.usage.UsageStatsManagerInternal;
+import android.rockchip.app.PlfEvent;
+import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetManagerInternal;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledAfter;
+import android.compat.annotation.EnabledSince;
+import android.compat.annotation.Overridable;
 import android.content.AttributionSource;
 import android.content.AutofillOptions;
 import android.content.BroadcastReceiver;
@@ -527,6 +533,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+
+import com.android.server.VendorSystemServiceFactory;
 
 public class ActivityManagerService extends IActivityManager.Stub
         implements Watchdog.Monitor, BatteryStatsImpl.BatteryCallback, ActivityManagerGlobalLock {
@@ -2213,7 +2221,9 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         public Lifecycle(Context context) {
             super(context);
-            mService = new ActivityManagerService(context, sAtm);
+            //mService = new ActivityManagerService(context, sAtm);
+            mService = VendorSystemServiceFactory.getInstance()
+                .makeActivityManagerService(context, sAtm);
         }
 
         public static ActivityManagerService startService(
@@ -14613,6 +14623,11 @@ public class ActivityManagerService extends IActivityManager.Stub
                 if (!mActiveInstrumentation.contains(activeInstr)) {
                     mActiveInstrumentation.add(activeInstr);
                 }
+                Bundle arg= new Bundle();
+                arg.putBoolean("start", true);
+                arg.putObject("InstrumentationInfo", ii);
+                PlfEvent.reportEvent(mContext, PlfEvent.PLATFORM_EVENT_INSTRUMENTATION_CHANGED, app.info.packageName, arg);
+
             }
 
             if ((flags & INSTR_FLAG_DISABLE_ISOLATED_STORAGE) != 0) {
@@ -14859,6 +14874,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                 Slog.w(TAG, "finishInstrumentation called on non-instrumented: " + app);
                 return;
             }
+
+            Bundle arg= new Bundle();
+            arg.putBoolean("start", false);
+            PlfEvent.reportEvent(mContext, PlfEvent.PLATFORM_EVENT_INSTRUMENTATION_CHANGED, app.info.packageName, arg);
 
             synchronized (mProcLock) {
                 if (!instr.mFinished) {
@@ -18072,6 +18091,10 @@ public class ActivityManagerService extends IActivityManager.Stub
         public StatsEvent getCachedAppsHighWatermarkStats(int atomTag, boolean resetAfterPull) {
             return mAppProfiler.mCachedAppsWatermarkData.getCachedAppsHighWatermarkStats(
                     atomTag, resetAfterPull);
+        }
+
+        public boolean isUserAMonkeyNoCheck() {
+            return mUserIsMonkey || mActivityTaskManager.isControllerAMonkeyNoCheck();
         }
 
         @Override

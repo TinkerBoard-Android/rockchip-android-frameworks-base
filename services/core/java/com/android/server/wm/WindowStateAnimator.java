@@ -50,9 +50,12 @@ import static com.android.server.wm.WindowStateAnimatorProto.SYSTEM_DECOR_RECT;
 import static com.android.server.wm.WindowSurfaceControllerProto.SHOWN;
 import static com.android.window.flags.Flags.setScPropertiesInClient;
 
+import android.rockchip.app.PlfEvent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.os.Debug;
 import android.os.Trace;
 import android.util.EventLog;
@@ -390,6 +393,7 @@ class WindowStateAnimator {
             return;
         }
 
+	final ActivityRecord activity = mWin.mActivityRecord;
         mWin.mHidden = true;
 
         try {
@@ -399,6 +403,14 @@ class WindowStateAnimator {
             }
             ProtoLog.i(WM_SHOW_SURFACE_ALLOC, "SURFACE DESTROY: %s. %s",
                     mWin, new RuntimeException().fillInStackTrace());
+            if ((mSurfaceControl.toString().contains("Splash Screen")) && activity != null) {
+                Bundle bundle = new Bundle();
+                bundle.putString("intent", (activity.intent).toUri(0));
+                ComponentName cn = activity.intent.getComponent();
+                PlfEvent.reportEvent(mContext, PlfEvent.PLATFORM_EVENT_ACTIVITY_LAUNCHDONE,
+                        cn != null ? cn.flattenToString() : null, bundle);
+            }
+
             destroySurface(t);
             if (mService.mFlags.mEnsureWallpaperInTransitions) {
                 if (mWallpaperControllerLocked.isWallpaperTarget(mWin)) {

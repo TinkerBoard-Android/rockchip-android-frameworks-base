@@ -168,6 +168,7 @@ import android.app.assist.AssistStructure;
 import android.app.compat.CompatChanges;
 import android.app.sdksandbox.sandboxactivity.SdkSandboxActivityAuthority;
 import android.app.usage.UsageStatsManagerInternal;
+import android.rockchip.app.PlfEvent;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -2436,6 +2437,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             return mController != null && mControllerIsAMonkey;
         }
     }
+
+    public boolean isControllerAMonkeyNoCheck() {
+        return mController != null && mControllerIsAMonkey;
+    }
+
 
     /**
      * Gets info of running tasks up to the given number.
@@ -5165,6 +5171,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             if (focusedAppChanged) {
                 mWindowManager.updateFocusedWindowLocked(UPDATE_FOCUS_NORMAL,
                         true /*updateInputWindows*/);
+		PlfEvent.reportEvent(mContext, PlfEvent.PLATFORM_EVENT_ACTIVITY_FOCUSED, r.packageName);
             }
         }
         if (task != prevTask) {

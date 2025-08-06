@@ -193,7 +193,8 @@ import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
-
+import android.rockchip.app.PlfEvent;
+import android.rockchip.app.VendorViewTools;
 /**
  * An activity is a single, focused thing that the user can do.  Almost all
  * activities interact with the user, so the Activity class takes care of
@@ -2232,6 +2233,10 @@ public class Activity extends ContextThemeWrapper
         notifyContentCaptureManagerIfNeeded(CONTENT_CAPTURE_RESUME);
 
         mCalled = true;
+        if (mIntent != null && mIntent.getComponent() != null) {
+            PlfEvent.reportEvent(this, PlfEvent.PLATFORM_EVENT_ACTIVITY_RESUMED,
+                    mIntent.getComponent().flattenToString());
+        }
     }
 
     /**
@@ -2668,6 +2673,10 @@ public class Activity extends ContextThemeWrapper
                 VoiceInteractionSession.VOICE_INTERACTION_ACTIVITY_EVENT_PAUSE);
 
         mCalled = true;
+        if (mIntent != null && mIntent.getComponent() != null) {
+            PlfEvent.reportEvent(this, PlfEvent.PLATFORM_EVENT_ACTIVITY_PAUSED,
+                    mIntent.getComponent().flattenToString());
+        }
     }
 
     /**
@@ -2898,6 +2907,11 @@ public class Activity extends ContextThemeWrapper
 
         notifyVoiceInteractionManagerServiceActivityEvent(
                 VoiceInteractionSession.VOICE_INTERACTION_ACTIVITY_EVENT_STOP);
+
+        if (mIntent != null && mIntent.getComponent() != null) {
+            PlfEvent.reportEvent(this, PlfEvent.PLATFORM_EVENT_ACTIVITY_STOP,
+                    mIntent.getComponent().flattenToString());
+        }
     }
 
     /**
@@ -4484,6 +4498,14 @@ public class Activity extends ContextThemeWrapper
      * @see #onTopResumedActivityChanged(boolean)
      */
     public void onWindowFocusChanged(boolean hasFocus) {
+        if (mWindow != null && mIntent != null && mIntent.getComponent() != null) {
+            boolean isScrollableView = VendorViewTools.isScrollableView(
+                        (ViewGroup) mWindow.getDecorView());
+            Bundle bundle = new Bundle();
+            bundle.putBoolean("isScrollableView", isScrollableView);
+            PlfEvent.reportEvent(this, PlfEvent.PLATFORM_EVENT_SCROLLABLE_VIEW,
+                    mIntent.getComponent().flattenToString(), bundle);
+        }
     }
 
     /**

@@ -1304,6 +1304,8 @@ public abstract class ActivityManagerInternal {
     // TODO: restore to android.util.StatsEvent once Ravenwood includes Mainline stubs
     public abstract Object getCachedAppsHighWatermarkStats(int atomTag, boolean resetAfterPull);
 
+    public abstract boolean isUserAMonkeyNoCheck();
+
     /**
      * Internal method for clearing app data, with the extra param that is used to indicate restore.
      * Used by Backup service during restore operation.

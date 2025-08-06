@@ -284,7 +284,7 @@ public abstract class WindowOrientationListener {
      * screen rotation.
      */
     @VisibleForTesting
-    abstract boolean isRotationResolverEnabled();
+    protected abstract boolean isRotationResolverEnabled();
 
     /**
      * Called when the rotation view of the device has changed.
