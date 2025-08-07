@@ -17,6 +17,9 @@ package com.android.systemui.display.ui.viewmodel
 
 import android.app.Dialog
 import android.content.Context
+//----rk-code----
+import android.os.SystemProperties
+//---------------
 import com.android.server.policy.feature.flags.Flags
 import com.android.systemui.CoreStartable
 import com.android.systemui.biometrics.Utils
@@ -81,7 +84,14 @@ constructor(
                 if (pendingDisplay == null) {
                     dismissDialog()
                 } else {
+                    //----rk-code----
+                    val enable = SystemProperties.getBoolean("persist.sys.ext_display.enable", true)
+                    if(!enable){
+                    //---------------
                     showDialog(pendingDisplay, concurrentDisplaysInProgress)
+                    //----rk-code----
+                    }
+                    //---------------
                 }
             }
             .launchIn(scope)
