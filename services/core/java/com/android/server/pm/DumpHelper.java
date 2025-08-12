@@ -269,11 +269,6 @@ final class DumpHelper {
             } else if ("protected-broadcasts".equals(cmd)) {
                 dumpState.setDump(DumpState.DUMP_PROTECTED_BROADCASTS);
             }
-            //------rk-code---------------------------------
-            else if ("perf".equals(cmd)) {
-                dumpState.setDump(DumpState.DUMP_PERF_MODE);
-            }
-            //----------------------------------------------
         }
 
         final String packageName = dumpState.getTargetPackageName();
@@ -510,12 +505,6 @@ final class DumpHelper {
                 }
             });
         }
-
-        //------rk-code---------------------------------
-        if (dumpState.isDumping(DumpState.DUMP_PERF_MODE) && packageName == null) {
-            snapshot.dumpPackagePerformanceMode(pw, dumpState);
-        }
-        //----------------------------------------------
 
         if (!checkin
                 && dumpState.isDumping(DumpState.DUMP_FROZEN)

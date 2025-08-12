@@ -405,8 +405,6 @@ class PackageManagerShellCommand extends ShellCommand {
                 case "get-domain-verification-agent":
                     return runGetDomainVerificationAgent();
                 //------rk-code---------------------------------
-                case "add-performance-package":
-                    return runAddPerformancePkg();
                 case "alarm":
                     return runHelpWakeupAlarmAlignWhitelistPkg();
                 case "set-heartBeatAlignEnable":
@@ -3947,22 +3945,6 @@ class PackageManagerShellCommand extends ShellCommand {
     }
 
     //------rk-code---------------------------------
-    private int runAddPerformancePkg() {
-        final PrintWriter err = getErrPrintWriter();
-        final String pkgName = getNextArg();
-        if (pkgName == null) {
-            err.println("Error: expected Package name");
-            return 1;
-        }
-        try {
-            mInterface.setPackagePerformanceMode(pkgName);
-            return 0;
-        } catch (Exception e) {
-            err.println(e.toString());
-            return 1;
-        }
-    }
-
     private int runHelpWakeupAlarmAlignWhitelistPkg() {
         final PrintWriter pw = getErrPrintWriter();
         pw.println("Package WakeupAlarmAlignWhitelist messages:");
