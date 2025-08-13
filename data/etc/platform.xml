@@ -356,6 +356,10 @@
     <allow-in-power-save package="com.android.cellbroadcastreceiver" />
     <allow-in-power-save package="com.android.shell" />
 
+    <!-- rk code start -->
+    <allow-in-power-save package="com.android.deskclock" />
+    <!-- rk code end -->
+
     <!-- Emergency app needs to run in the background to reliably provide safety features -->
     <allow-in-power-save package="com.android.emergency" />
 
