@@ -44,6 +44,7 @@ public class AudioPreviewThread implements Runnable {
     private AudioTrack mTracker;
     private Context mContext;
     private final AudioManager mAudioManager;
+    private final Object mTrackLock = new Object();
 
     //sessionid for APS to recognize AudioPreviewThread
     public static final int HDMIIN_SESSION_ID = 32761;
@@ -292,21 +293,30 @@ public class AudioPreviewThread implements Runnable {
     }
 
     private void startAudioTracking() {
-        stopAudioTracking();
-        createTracker();
-        mTracker.play();
+        synchronized (mTrackLock) {
+            try {
+                stopAudioTracking();
+                createTracker();
+                mTracker.play();
+            } catch (Exception e) {
+                Log.e(TAG, "Error starting tracker: " + e.getMessage());
+                stopAudioTracking();
+            }
+        }
     }
 
     private void stopAudioTracking() {
-        if (mTracker != null) {
-            Log.d(TAG, "stopAudioTracking in");
-            mTracker.setVolume(0.0f);
-            mTracker.pause();
-            SystemClock.sleep(50);
-            mTracker.stop();
-            mTracker.release();
-            mTracker = null;
-            Log.d(TAG, "stopAudioTracking out");
+        synchronized (mTrackLock) {
+            if (mTracker != null) {
+                Log.d(TAG, "stopAudioTracking in");
+                mTracker.setVolume(0.0f);
+                mTracker.pause();
+                SystemClock.sleep(50);
+                mTracker.stop();
+                mTracker.release();
+                mTracker = null;
+                Log.d(TAG, "stopAudioTracking out");
+            }
         }
     }
 }
