@@ -832,9 +832,15 @@ public class HdmiControlService extends SystemService {
                 new HdmiCecConfig.SettingChangeListener() {
                     @Override
                     public void onChange(String setting) {
-                        if (isTvDeviceEnabled()) {
+                        //-----------------------rk code----------
+                        if (isTvDeviceEnabled() && !"box".equals(SystemProperties.get("ro.target.product","tablet"))) {
                             mCecController.enableWakeupByOtp(tv().getAutoWakeup());
+                        } else {
+                            mCecController.enableWakeupByOtp( getHdmiCecConfig().getIntValue(
+                                             HdmiControlManager.CEC_SETTING_NAME_TV_WAKE_ON_ONE_TOUCH_PLAY)
+                                           == HdmiControlManager.TV_WAKE_ON_ONE_TOUCH_PLAY_ENABLED);
                         }
+                        //----------------------------------------
                     }
                 }, mServiceThreadExecutor);
 
@@ -1108,9 +1114,13 @@ public class HdmiControlService extends SystemService {
         updatePowerStatusOnInitializeCecComplete();
         mWakeUpMessageReceived = false;
 
-        if (isTvDeviceEnabled()) {
+        //-----------------rk code-----------------------
+        if (isTvDeviceEnabled() && !"box".equals(SystemProperties.get("ro.target.product","tablet"))) {
             mCecController.enableWakeupByOtp(tv().getAutoWakeup());
+        } else {
+            mCecController.enableWakeupByOtp(true);
         }
+        //----------------------------------------
         int reason = -1;
         switch (initiatedBy) {
             case INITIATED_BY_BOOT_UP:
@@ -1730,10 +1740,10 @@ public class HdmiControlService extends SystemService {
      */
     @ServiceThreadOnly
     void pollDevices(DevicePollingCallback callback, int sourceAddress, int pickStrategy,
-            int retryCount) {
+            int retryCount, long pollingMessageInterval) {
         assertRunOnServiceThread();
         mCecController.pollDevices(callback, sourceAddress, checkPollStrategy(pickStrategy),
-                retryCount);
+                retryCount, pollingMessageInterval);
     }
 
     private int checkPollStrategy(int pickStrategy) {
@@ -2938,6 +2948,12 @@ public class HdmiControlService extends SystemService {
     @VisibleForTesting
     void setHdmiCecVolumeControlEnabledInternal(
             @HdmiControlManager.VolumeControl int hdmiCecVolumeControl) {
+        //-----------------------rk code----------
+        if("box".equals(SystemProperties.get("ro.target.product","tablet"))
+            && "true".equals(SystemProperties.get("persist.sys.disable_cec_vol_ctrl","true"))){
+            hdmiCecVolumeControl = 0;
+        }
+        //----------------------------------------
         mHdmiCecVolumeControl = hdmiCecVolumeControl;
         announceHdmiCecVolumeControlFeatureChange(hdmiCecVolumeControl);
         runOnServiceThread(this::checkAndUpdateAbsoluteVolumeBehavior);

@@ -99,6 +99,7 @@ public class RkDisplayOutputManager {
 
     public final int HDR10 = 1;
     public final int DOLBY_VISION = 2;
+    public final int HLG = 4;
 
     private int m_main_iface[] = null;
     private int m_aux_iface[] = null;
@@ -718,7 +719,7 @@ public class RkDisplayOutputManager {
         try {
             return mService.getBcsh(display);
         } catch (Exception e) {
-            Log.e(TAG, "Error get brightness :" + e);
+            Log.e(TAG, "Error get Bcsh :" + e);
             int[] bcsh = new int[4];
 			bcsh[0]=bcsh[1]=bcsh[2]=bcsh[3]=50;
             return bcsh;
@@ -866,5 +867,656 @@ public class RkDisplayOutputManager {
             return false;
         }
         return ret;
+    }
+
+    /*
+    * bright: [0, 100], default 50
+    */
+    /**
+    *
+    * @param display
+    * @param bright
+    * @return
+    * @hide
+    */
+    public int setSWBrightness(int display, int bright)
+    {
+        if (bright < 0 || bright > 100) {
+            Log.e(TAG, "setSWBrightness out of range " + bright);
+            return -1;
+        }
+        try {
+            mService.setSWBrightness(display, bright);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set swbrightness :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getSWBrightness(int display)
+    {
+        try {
+            return mService.getSWBrightness(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get swbrightness :" + e);
+            return 50;
+        }
+    }
+
+    /**
+    *
+    * @return
+    * @hide
+    */
+    public int setPqEnable(boolean enable) {
+        int ret = 0;
+        try {
+            ret = mService.setPqEnable(enable);
+        } catch (Exception e) {
+            Log.e(TAG, "Error setPqEnable :" + e);
+            return -1;
+
+        }
+        return ret;
+    }
+
+     /**
+     *
+     * @return
+     * @hide
+     */
+    public boolean setHDRVividEnabled(String mode) {
+        boolean ret;
+        try {
+            ret = mService.setHDRVividEnabled(mode);
+        } catch (Exception e) {
+            Log.e(TAG, "Error setHDRVividEnabled :" + e);
+            return false;
+        }
+        return ret;
+    }
+
+    /*
+    * contrast: [0, 100], default 50
+    */
+    /**
+    *
+    * @param display
+    * @param contrast
+    * @return
+    * @hide
+    */
+    public int setSWContrast(int display, int contrast)
+    {
+        if (contrast < 0 || contrast > 100) {
+            Log.e(TAG, "setSWContrast out of range " + contrast);
+            return -1;
+        }
+        try {
+            mService.setSWContrast(display, contrast);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set SWContrast :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getSWContrast(int display)
+    {
+        try {
+            return mService.getSWContrast(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get SWContrast :" + e);
+            return 50;
+        }
+    }
+
+    /*
+    * saturation: [0, 100], default 50
+    */
+    /**
+    *
+    * @param display
+    * @param saturation
+    * @return
+    * @hide
+    */
+    public int setSWSaturation(int display, int saturation)
+    {
+        if (saturation < 0 || saturation > 100) {
+            Log.e(TAG, "setSWSaturation out of range " + saturation);
+            return -1;
+        }
+        try {
+            mService.setSWSaturation(display, saturation);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set SWSaturation :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getSWSaturation(int display)
+    {
+        try {
+            return mService.getSWSaturation(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get SWSaturation :" + e);
+            return 50;
+        }
+    }
+
+    public int setSharpEnable(boolean enable) {
+        int ret = 0;
+        try {
+            ret = mService.setSharpEnable(enable);
+        } catch (Exception e) {
+            Log.e(TAG, "Error setSharpEnable :" + e);
+            return -1;
+        }
+        return ret;
+    }
+
+    public String getHDRVividStatus() {
+        String ret;
+        try {
+            ret = mService.getHDRVividStatus();
+        } catch (Exception e) {
+            Log.e(TAG, "Error getHDRVividStatus :" + e);
+            return null;
+        }
+        return ret;
+    }
+
+    /*
+    * sharpness: [0, 100], default 50
+    */
+    /**
+    *
+    * @param display
+    * @param sharpness
+    * @return
+    * @hide
+    */
+    public int setSharpness(int display, int sharpness)
+    {
+        if (sharpness < 0 || sharpness > 100) {
+            Log.e(TAG, "setSharpness out of range " + sharpness);
+            return -1;
+        }
+        try {
+            mService.setSharpness(display, sharpness);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set sharpness :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getSharpness(int display)
+    {
+        try {
+            return mService.getSharpness(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get sharpness :" + e);
+            return 0;
+        }
+    }
+
+    /*
+    * hue: [0, 100], default 50
+    */
+    /**
+    *
+    * @param display
+    * @param hue
+    * @return
+    * @hide
+    */
+    public int setSWHue(int display, int hue)
+    {
+        if (hue < 0 || hue > 100) {
+            Log.e(TAG, "setSWHue out of range " + hue);
+            return -1;
+        }
+        try {
+            mService.setSWHue(display, hue);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set swhue :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getSWHue(int display)
+    {
+        try {
+            return mService.getSWHue(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get swhue :" + e);
+            return 50;
+        }
+    }
+
+    public int setAcmEnable(boolean enable) {
+        int ret = 0;
+        try {
+            ret = mService.setAcmEnable(enable);
+        } catch (Exception e) {
+            Log.e(TAG, "Error setAcmEnable :" + e);
+            return -1;
+        }
+        return ret;
+    }
+
+    public String getHDRVividCurrentBrightness() {
+        String ret;
+        try {
+            ret = mService.getHDRVividCurrentBrightness();
+        } catch (Exception e) {
+            Log.e(TAG, "Error getHDRVividCurrentBrightness :" + e);
+            return null;
+        }
+        return ret;
+    }
+
+    public boolean setHDRVividMaxBrightness(String selectBrightness) {
+        boolean ret;
+        try {
+            ret = mService.setHDRVividMaxBrightness(selectBrightness);
+        } catch (Exception e) {
+            Log.e(TAG, "Error setHDRVividMaxBrightness :" + e);
+            return false;
+        }
+        return ret;
+    }
+
+    public String getHDRVividCapacity() {
+        String ret;
+        try {
+            ret = mService.getHDRVividCapacity();
+        } catch (Exception e) {
+            Log.e(TAG, "Error getHDRVividCapacity :" + e);
+            return null;
+        }
+        return ret;
+    }
+
+    public boolean getAcmEnable() {
+        try {
+            return mService.getAcmEnable();
+        } catch (Exception e) {
+            Log.e(TAG, "Error getAcmEnable :" + e);
+            return false;
+        }
+    }
+
+    public boolean setHDRVividCapacity(String capacity) {
+        boolean ret;
+        try {
+            ret = mService.setHDRVividCapacity(capacity);
+        } catch (Exception e) {
+            Log.e(TAG, "Error setHDRVividCapacity :" + e);
+            return false;
+        }
+        return ret;
+    }
+
+    public int setRGain(int display, int rgain_percent)
+    {
+        if (rgain_percent < 0 || rgain_percent > 512) {
+            Log.e(TAG, "setRGain out of range " + rgain_percent);
+            return -1;
+        }
+        try {
+            mService.setRGain(display, rgain_percent);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set sw rgain :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getRGain(int display)
+    {
+        try {
+            return mService.getRGain(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get sw rgain :" + e);
+            return 256;
+        }
+    }
+
+    public int setGGain(int display, int ggain_percent)
+    {
+        if (ggain_percent < 0 || ggain_percent > 512) {
+            Log.e(TAG, "setGGain out of range " + ggain_percent);
+            return -1;
+        }
+        try {
+            mService.setGGain(display, ggain_percent);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set sw ggain :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getGGain(int display)
+    {
+        try {
+            return mService.getGGain(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get sw ggain :" + e);
+            return 256;
+        }
+    }
+
+    public int setBGain(int display, int bgain_percent)
+    {
+        if (bgain_percent < 0 || bgain_percent > 512) {
+            Log.e(TAG, "setBGain out of range " + bgain_percent);
+            return -1;
+        }
+        try {
+            mService.setBGain(display, bgain_percent);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set sw bgain :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getBGain(int display)
+    {
+        try {
+            return mService.getBGain(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get sw bgain :" + e);
+            return 256;
+        }
+    }
+
+    public int setWhiteBalance(int display, int rgain, int ggain, int bgain) {
+        try {
+            mService.setWhiteBalance(display, rgain, ggain, bgain);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set white balance :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setDciEnable(boolean enable)
+    {
+        try {
+            mService.setDciEnable(enable);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set dci enable :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public boolean getDciEnable()
+    {
+        try {
+            return mService.getDciEnable();
+        } catch (Exception e) {
+            Log.e(TAG, "Error get dci enable :" + e);
+            return false;
+        }
+    }
+
+    public boolean getSharpEnable()
+    {
+        try {
+            return mService.getSharpEnable();
+        } catch (Exception e) {
+            Log.e(TAG, "Error get sharp enable :" + e);
+            return false;
+        }
+    }
+
+    public boolean getPqEnable()
+    {
+        try {
+            return mService.getPqEnable();
+        } catch (Exception e) {
+            Log.e(TAG, "Error get pq enable :" + e);
+            return false;
+        }
+    }
+
+    public int setBCSHMode(int display, int index) {
+        try {
+            mService.setBCSHMode(display, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set bcsh mode :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setWhiteBalanceMode(int display, int index) {
+        try {
+            mService.setWhiteBalanceMode(display, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set white balance mode :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setAcmMode(int display, int index) {
+        try {
+            mService.setAcmMode(display, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set acm mode :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setDciMode(int display, int index) {
+        try {
+            mService.setDciMode(display, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set dci mode :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setSharpMode(int display, int index) {
+        try {
+            mService.setSharpMode(display, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set sharp mode :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setGammaMode(int display, int index) {
+        try {
+            mService.setGammaMode(display, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set gamma mode :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int set3DLutMode(int display, int index) {
+        try {
+            mService.set3DLutMode(display, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set 3d lut mode :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int getBCSHMode(int display) {
+        try {
+            return mService.getBCSHMode(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get bcsh mode :" + e);
+            return 0;
+        }
+    }
+
+    public int getWhiteBalanceMode(int display) {
+        try {
+            return mService.getWhiteBalanceMode(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get white balance mode :" + e);
+            return 0;
+        }
+    }
+
+    public int getAcmMode(int display) {
+        try {
+            return mService.getAcmMode(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get acm mode :" + e);
+            return 0;
+        }
+    }
+
+    public int getDciMode(int display) {
+        try {
+            return mService.getDciMode(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get dci mode :" + e);
+            return 0;
+        }
+    }
+
+
+    public int getSharpMode(int display) {
+        try {
+            return mService.getSharpMode(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get sharp mode :" + e);
+            return 0;
+        }
+    }
+
+    public int getGammaMode(int display) {
+        try {
+            return mService.getGammaMode(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get gamma mode :" + e);
+            return 0;
+        }
+    }
+
+    public int get3DLutMode(int display) {
+        try {
+            return mService.get3DLutMode(display);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get 3d lut mode :" + e);
+            return 0;
+        }
+    }
+
+    public int setPresetBcsh(int display, int path, int index, int brightness, int contrast, int saturation, int hue) {
+        try {
+            mService.setPresetBcsh(display, path, index, brightness, contrast, saturation, hue);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set preset bcsh :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setPresetWhiteBalance(int display, int path, int index, int rgain, int ggain, int bgain) {
+        try {
+            mService.setPresetWhiteBalance(display, path, index, rgain, ggain, bgain);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set preset white balance :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setPresetGamma(int display, int path, int index, int size, int[] r, int[] g, int[] b) {
+        try {
+            mService.setPresetGamma(display, path, index, size, r, g, b);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set preset gamma :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int setPreset3DLut(int display, int path, int index, int size, int[] r, int[] g, int[] b) {
+        try {
+            mService.setPreset3DLut(display, path, index, size, r, g, b);
+        } catch (Exception e) {
+            Log.e(TAG, "Error set preset 3d lut :" + e);
+            return -1;
+        }
+        return 0;
+    }
+
+    public int[] getPresetBcsh(int display, int path, int index) {
+        try {
+            return mService.getPresetBcsh(display, path, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get preset bcsh :" + e);
+            return null;
+        }
+    }
+
+    public int[] getPresetWhiteBalance(int display, int path, int index) {
+        try {
+            return mService.getPresetWhiteBalance(display, path, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get preset white balance :" + e);
+            return null;
+        }
+    }
+
+    public int[] getPresetGamma(int display, int path, int index) {
+        try {
+            return mService.getPresetGamma(display, path, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get preset gamma :" + e);
+            return null;
+        }
+    }
+
+    public int[] getPreset3DLut(int display, int path, int index) {
+        try {
+            return mService.getPreset3DLut(display, path, index);
+        } catch (Exception e) {
+            Log.e(TAG, "Error get preset 3d lut :" + e);
+            return null;
+        }
+    }
+
+    public int setAiPqEnable(boolean aisd, boolean aisr, boolean aimemc, boolean aidc) {
+        int ret = 0;
+        try {
+            ret = mService.setAiPqEnable(aisd, aisr, aimemc, aidc);
+        } catch (Exception e) {
+            Log.e(TAG, "Error setAiPqEnable :" + e);
+            return -1;
+
+        }
+        return ret;
+    }
+
+    public boolean[] getAiPqEnable() {
+        try {
+            return mService.getAiPqEnable();
+        } catch (Exception e) {
+            Log.e(TAG, "Error get aipq enable :" + e);
+            return null;
+        }
     }
 }

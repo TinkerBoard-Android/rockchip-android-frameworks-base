@@ -1188,10 +1188,9 @@ public final class PowerManagerService extends SystemService
                 public void run() {
                     if (mSpew)
                         Slog.d(TAG, "set alarm:" + mAction
-                                + ", now:" + System.currentTimeMillis() + ", wake:" + mWakeTime);
-                    mAlarmManager.set(AlarmManager.RTC_WAKEUP,
-                       mWakeTime,
-                    mPendingIntent);
+                                + ", now:" + System.currentTimeMillis() + ", wake:" + mWakeTime
+				+ ", interval:" + (mWakeTime - System.currentTimeMillis()));
+                    mAlarmManager.setExact(AlarmManager.RTC_WAKEUP, mWakeTime, mPendingIntent);
                 }
             };
 
@@ -1251,14 +1250,16 @@ public final class PowerManagerService extends SystemService
             if (0 == SuspendBlockerCount) {
                 nativeIdle();
             } else {
-                Slog.d(TAG, "Wake Locks: size=" + mWakeLocks.size());
-                for (WakeLock wl : mWakeLocks) {
-                     Slog.d(TAG,"  " + wl);
+                synchronized (mLock) {
+                    Slog.d(TAG, "Wake Locks: size=" + mWakeLocks.size());
+                    for (WakeLock wl : mWakeLocks) {
+                        Slog.d(TAG,"  " + wl);
+                    }
+                    Slog.d(TAG, "Suspend Blockers: size=" + mSuspendBlockers.size());
+                    for (SuspendBlocker sb : mSuspendBlockers) {
+                        Slog.d(TAG,"  " + sb);
+                    }
                 }
-                Slog.d(TAG, "Suspend Blockers: size=" + mSuspendBlockers.size());
-		for (SuspendBlocker sb : mSuspendBlockers) {
-                     Slog.d(TAG,"  " + sb);
-		}
             }
             mHandler.postDelayed(mIdleTimer, mIdleDelay);
         }
@@ -1527,6 +1528,7 @@ public final class PowerManagerService extends SystemService
                     if (strAction.equals(Intent.ACTION_BOOT_COMPLETED)) {
                         mUserBootComplete = true;
                         Slog.d(TAG, "ACTION_BOOT_COMPLETED:......................");
+                        resetIdle(true);
                     }
                 }
             };
@@ -3323,6 +3325,10 @@ public final class PowerManagerService extends SystemService
                 //modify by lyx, set an alarm for waking from idle, then send msg
                 mUserTimeoutAlarmHelper.setAlarm(System.currentTimeMillis()
                         + nextTimeout - SystemClock.elapsedRealtime());
+
+                Slog.d(TAG, "mRkebook: set wakeup alarm: now" + System.currentTimeMillis()
+                        + ", nextTimeout=" + nextTimeout
+                        + ", elapsedRealtime=" + SystemClock.elapsedRealtime());
             } else {
                 scheduleUserInactivityTimeout(nextTimeout);
             }

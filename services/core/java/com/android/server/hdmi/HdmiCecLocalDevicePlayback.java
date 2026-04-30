@@ -119,6 +119,13 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
                     });
         }
         launchDeviceDiscovery();
+        // -----------------------rk code----------
+        /* add one touch play after hdmi plug in and cec initialization */
+        mService.sendCecCommand(HdmiCecMessageBuilder.buildTextViewOn(
+            getDeviceInfo().getLogicalAddress(), Constants.ADDR_TV));
+        mService.sendCecCommand(HdmiCecMessageBuilder.buildActiveSource(
+                getDeviceInfo().getLogicalAddress(), mService.getPhysicalAddress()));
+        // ----------------------------------------
         startQueuedActions();
     }
 
@@ -261,6 +268,10 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
                 @HdmiControlManager.PowerControlMode
                 String powerControlMode = mService.getHdmiCecConfig().getStringValue(
                         HdmiControlManager.CEC_SETTING_NAME_POWER_CONTROL_MODE);
+                //-----------------------rk code----------
+                /* cec cts specification requires that standby message must be broadcast */
+                mService.sendCecCommand(HdmiCecMessageBuilder.buildStandby(getDeviceInfo().getLogicalAddress(), Constants.ADDR_BROADCAST));
+                //----------------------------------------
                 switch (powerControlMode) {
                     case HdmiControlManager.POWER_CONTROL_MODE_TV:
                         mService.sendCecCommand(
@@ -399,6 +410,13 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
         try {
             String iso3Language = new String(message.getParams(), 0, 3, "US-ASCII");
             Locale currentLocale = mService.getContext().getResources().getConfiguration().locale;
+            /* android recognizes all chinese as zho */
+            //-----------------------rk code----------
+            if (iso3Language.equals("chi")) {
+                Slog.i(TAG, "android set all chinese zho");
+                iso3Language = "zho";
+            }
+            //----------------------------------------
             String curIso3Language = mService.localeToMenuLanguage(currentLocale);
             HdmiLogger.debug("handleSetMenuLanguage " + iso3Language + " cur:" + curIso3Language);
             if (curIso3Language.equals(iso3Language)) {
@@ -562,6 +580,16 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
         }
         return Constants.ADDR_TV;
     }
+    //-----------------------rk code----------
+    @ServiceThreadOnly
+    protected void sendStandby(int deviceId) {
+        assertRunOnServiceThread();
+
+        /* cec cts specification requires that standby message must be broadcast */
+        int targetAddress = Constants.ADDR_BROADCAST;
+        mService.sendCecCommand(HdmiCecMessageBuilder.buildStandby(getDeviceInfo().getLogicalAddress(), targetAddress));
+    }
+    //----------------------------------------
 
     @Override
     @ServiceThreadOnly

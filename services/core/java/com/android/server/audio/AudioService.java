@@ -342,6 +342,13 @@ public class AudioService extends IAudioService.Stub
         return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE);
     }
 
+    //-----rk-code-----//
+    /*package*/ boolean isDynamicRoutingEnabled() {
+        return SystemProperties.getBoolean(
+            "ro.android.car.audio.audioUseDynamicRouting", false);
+    }
+    //-----------------//
+
     /** The controller for the volume UI. */
     private final VolumeController mVolumeController = new VolumeController();
 
@@ -432,7 +439,7 @@ public class AudioService extends IAudioService.Stub
     private VolumeStreamState[] mStreamStates;
     //-----rk-code-----//
     private HashMap<Integer, VolumeStreamState[]> mUserIdStreamStatesMap;
-    private int mCurrentUserId;
+    private int mCurrentUserId,mCurrentChangeVoluemUserId;
     //-----------------//
 
     /*package*/ int getVssVolumeForDevice(int stream, int device) {
@@ -708,7 +715,13 @@ public class AudioService extends IAudioService.Stub
             AudioSystem.DEVICE_OUT_HDMI_ARC,
             AudioSystem.DEVICE_OUT_HDMI_EARC
     ));
-
+    // Devices for which the volumes are being ajusted at the same time
+    Set<Integer> mSyncAjustVolumeDevices = new HashSet<>(Arrays.asList(
+        AudioSystem.DEVICE_OUT_HDMI,
+        AudioSystem.DEVICE_OUT_HDMI_1,
+        AudioSystem.DEVICE_OUT_SPDIF,
+        AudioSystem.DEVICE_OUT_SPDIF_1,
+        AudioSystem.DEVICE_OUT_SPEAKER));
     // Devices where the framework sends a full scale audio signal, and controls the volume of
     // the external audio system separately.
     // For possible volume behaviors, see {@link AudioManager.AbsoluteDeviceVolumeBehavior}.
@@ -1046,7 +1059,8 @@ public class AudioService extends IAudioService.Stub
 
         mDeviceBroker = new AudioDeviceBroker(mContext, this, mAudioSystem);
         //-----rk-code-----//
-        mCurrentUserId = UserHandle.MIN_SECONDARY_USER_ID;
+        mCurrentUserId = UserHandle.USER_SYSTEM;
+        mCurrentChangeVoluemUserId = -1;
         mUserIdStreamStatesMap = new HashMap<>();
         //----------------//
 
@@ -1315,7 +1329,7 @@ public class AudioService extends IAudioService.Stub
         }
 
         //-----rk-code-----//
-        if (isPlatformAutomotive()) {
+        if (isPlatformAutomotive() && isDynamicRoutingEnabled()) {
             getCurrentUserStreamSates(android.os.Process.SYSTEM_UID);
         } else {
             createStreamStates();
@@ -2196,16 +2210,21 @@ public class AudioService extends IAudioService.Stub
     //-----rk-code-----//
     private void getCurrentUserStreamSates(int uid) {
         if (isPlatformAutomotive()) {
+            // not dynamicRouting,using legacy mode
+            if(!isDynamicRoutingEnabled()){
+                return;
+            }
             synchronized (mSettingsLock) {
                 synchronized (VolumeStreamState.class) {
                     int userID = UserHandle.getUserId(uid);
                     if (userID != UserHandle.USER_SYSTEM) {
                         mCurrentUserId = userID;
-                    }else {
-                        mCurrentUserId = UserHandle.MIN_SECONDARY_USER_ID;
-                        if (DEBUG_VOL) {
-                                Log.d(TAG, "--getCurrentUserStreamSates called from U0,force mCurrentUserId to Driver--");
-                        }
+                    } else {
+                        int currentFocusUid = SystemProperties.getInt("android.car.audio.currentFocusUid", -1);
+                        if(currentFocusUid >= UserHandle.MIN_SECONDARY_USER_ID)
+                            mCurrentUserId = currentFocusUid;
+                        else
+                            mCurrentUserId = UserHandle.MIN_SECONDARY_USER_ID;
                     }
                     if (DEBUG_VOL) {
                         Log.d(TAG, "get uid:" + uid + " userID:" + userID + " currentUserId: " + mCurrentUserId);
@@ -3492,6 +3511,7 @@ public class AudioService extends IAudioService.Stub
         int streamTypeAlias = mStreamVolumeAlias[streamType];
         //-----rk-code-----//
         getCurrentUserStreamSates(uid);
+        mCurrentChangeVoluemUserId = mCurrentUserId;
         //-----------------//
         VolumeStreamState streamState = mStreamStates[streamTypeAlias];
 
@@ -3781,7 +3801,13 @@ public class AudioService extends IAudioService.Stub
         Intent intent = new Intent(AudioManager.STREAM_MUTE_CHANGED_ACTION);
         intent.putExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, streamType);
         intent.putExtra(AudioManager.EXTRA_STREAM_VOLUME_MUTED, isMuted);
+        //-----rk-code----//
+        intent.putExtra("mCurrentChangeVoluemUserId", mCurrentChangeVoluemUserId);
+        //----------------//
         sendBroadcastToAll(intent, null /* options */);
+        //-----rk-code----//
+        intent.removeExtra("mCurrentChangeVoluemUserId");
+        //-----rk-code----//
     }
 
     // Called after a delay when volume down is pressed while muted
@@ -4558,14 +4584,17 @@ public class AudioService extends IAudioService.Stub
                 && (flags & AudioManager.FLAG_BLUETOOTH_ABS_VOLUME) != 0) {
             return;
         }
+
+        //-----rk-code-----//
+        getCurrentUserStreamSates(uid);
+        mCurrentChangeVoluemUserId = mCurrentUserId;
+        //----------------//
+
         // If we are being called by the system (e.g. hardware keys) check for current user
         // so we handle user restrictions correctly.
         if (uid == android.os.Process.SYSTEM_UID) {
             uid = UserHandle.getUid(getCurrentUserId(), UserHandle.getAppId(uid));
         }
-        //-----rk-code-----//
-        getCurrentUserStreamSates(uid);
-        //----------------//
         if (!checkNoteAppOp(
                 STREAM_VOLUME_OPS[streamTypeAlias], uid, callingPackage, attributionTag)) {
             return;
@@ -4785,8 +4814,22 @@ public class AudioService extends IAudioService.Stub
         intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         final long ident = Binder.clearCallingIdentity();
         try {
-            mContext.sendBroadcastAsUser(intent, UserHandle.ALL,
+            //-----rk-code-----//
+            if(isPlatformAutomotive()) {
+                int changeVolumeUserId =  intent.getIntExtra("mCurrentChangeVoluemUserId",-1);
+                Log.d(TAG, "---AudioService sendBroadcastToAll send intent "+intent+" mCurrentChangeVoluemUserId="+changeVolumeUserId);
+                if(changeVolumeUserId > 0 && isDynamicRoutingEnabled()){
+                    mContext.sendBroadcastAsUser(intent, UserHandle.getUserHandleForUid(changeVolumeUserId*100000),
+                        null /* receiverPermission */, options);
+                } else {
+                    mContext.sendBroadcastAsUser(intent, UserHandle.ALL,
+                        null /* receiverPermission */, options);
+                }
+            } else {
+            //------------------//
+                mContext.sendBroadcastAsUser(intent, UserHandle.ALL,
                     null /* receiverPermission */, options);
+            }
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
@@ -4824,6 +4867,17 @@ public class AudioService extends IAudioService.Stub
             flags &= ~AudioManager.FLAG_SHOW_UI;
         }
         mVolumeController.postVolumeChanged(streamType, flags);
+
+        //-----rk-code---------
+        if (isPlatformAutomotive() && !isDynamicRoutingEnabled()) { //only for aaos legacy mode
+            VolumeStreamState streamState = mStreamStates[streamType];
+            streamState.mVolumeChanged.putExtra(AudioManager.EXTRA_SET_VOLUME_FLAG, flags);
+            streamState.mVolumeChanged.putExtra("mCurrentChangeVoluemUserId", mCurrentChangeVoluemUserId);
+            sendBroadcastToAll(streamState.mVolumeChanged, null);
+            streamState.mVolumeChanged.putExtra(AudioManager.EXTRA_SET_VOLUME_FLAG, 0);
+            streamState.mVolumeChanged.removeExtra("mCurrentChangeVoluemUserId");
+        }
+        //--------------------
     }
 
     // Don't show volume UI when:
@@ -5174,7 +5228,7 @@ public class AudioService extends IAudioService.Stub
 
         ensureValidStreamType(streamType);
         //-----rk-code-----//
-        getCurrentUserStreamSates(Binder.getCallingUid());
+        //getCurrentUserStreamSates(Binder.getCallingUid());
         //----------------//
         int device = getDeviceForStream(streamType);
         return (mStreamStates[streamType].getIndex(device) + 5) / 10;
@@ -5929,6 +5983,14 @@ public class AudioService extends IAudioService.Stub
                     + ", uid=" + Binder.getCallingUid());
             return;
         }
+
+        //-----rk-code-----//
+        if (isPlatformAutomotive()) {
+            getCurrentUserStreamSates(uid);
+            String userIdDevice = "CurrentUserID="  + (mCurrentChangeVoluemUserId > 0 ? Integer.toString(mCurrentChangeVoluemUserId):Integer.toString(mCurrentUserId));
+            AudioSystem.setParameters(userIdDevice);
+        }
+        //----------------//
 
         SetModeDeathHandler currentModeHandler = null;
         synchronized (mDeviceBroker.mSetModeLock) {
@@ -8151,7 +8213,7 @@ public class AudioService extends IAudioService.Stub
         }
 
         public boolean isMusic() {
-            return mHasValidStreamType && mPublicStreamType == AudioSystem.STREAM_MUSIC;
+            return mHasValidStreamType && mPublicStreamType == AudioSystem.STREAM_MUSIC && !isDynamicRoutingEnabled() && !SystemProperties.getBoolean("ro.fw.mu.headless_system_user", false);
         }
 
         public void applyAllVolumes(boolean userSwitch) {
@@ -8641,7 +8703,7 @@ public class AudioService extends IAudioService.Stub
             }
             //-----rk-code-----//
             if (isPlatformAutomotive()) {
-                String userIdDevice = "CurrentUserID="  + Integer.toString(mCurrentUserId);
+                String userIdDevice = "CurrentUserID="  + (mCurrentChangeVoluemUserId > 0 ? Integer.toString(mCurrentChangeVoluemUserId):Integer.toString(mCurrentUserId));
                 AudioSystem.setParameters(userIdDevice);
             }
             //----------------//
@@ -8665,7 +8727,14 @@ public class AudioService extends IAudioService.Stub
             } else {
                 index = (getIndex(device) + 5)/10;
             }
-            setStreamVolumeIndex(index, device);
+            if (isTablet() && isSyncAjustVolumeDevice(device) && mStreamType == AudioSystem.STREAM_MUSIC) {
+                for (Integer item : mSyncAjustVolumeDevices) {
+                    index = (getIndex(item) + 5)/10;
+                    setStreamVolumeIndex(index, item);
+                }
+            } else {
+                setStreamVolumeIndex(index, device);
+            }
         }
 
         public void applyAllVolumes() {
@@ -8687,6 +8756,8 @@ public class AudioService extends IAudioService.Stub
                             index = (mIndexMax + 5)/10;
                         } else if (device == AudioSystem.DEVICE_OUT_HEARING_AID) {
                             index = (mIndexMax + 5)/10;
+                        } else if (isTablet() && isSyncAjustVolumeDevice(device) && mStreamType == AudioSystem.STREAM_MUSIC) {
+                            index = (getIndex(AudioSystem.DEVICE_OUT_SPEAKER) + 5)/10;
                         } else {
                             index = (mIndexMap.valueAt(i) + 5)/10;
                         }
@@ -8715,14 +8786,36 @@ public class AudioService extends IAudioService.Stub
                     hasModifyAudioSettings);
         }
 
+        //save the volume of all the devices in mSyncAjustVolumeDevices
+        public void restoreSyncDevicesIndex(){
+            if(mStreamType == AudioSystem.STREAM_MUSIC){
+                for (Integer device : mSyncAjustVolumeDevices) {
+                    System.putIntForUser(mContentResolver,
+                          getSettingNameForDevice(device),
+                         (getIndex(device) + 5)/ 10,
+                          UserHandle.USER_CURRENT);
+                }
+            }
+        }
+
         public boolean setIndex(int index, int device, String caller,
                 boolean hasModifyAudioSettings) {
             boolean changed;
             int oldIndex;
+            int deltaIndex;
             final boolean isCurrentDevice;
             synchronized (mSettingsLock) {
                 synchronized (VolumeStreamState.class) {
                     oldIndex = getIndex(device);
+                    deltaIndex = index - oldIndex;
+                    if (isTablet() && isSyncAjustVolumeDevice(device) && mStreamType == AudioSystem.STREAM_MUSIC) {
+                        int index_tmp;
+                        for (Integer item : mSyncAjustVolumeDevices) {
+                            index_tmp = getIndex(item) + deltaIndex;
+                            index_tmp = getValidIndex(index_tmp, hasModifyAudioSettings);
+                            mIndexMap.put(item, index_tmp);
+                        }
+                    }
                     index = getValidIndex(index, hasModifyAudioSettings);
                     if ((mStreamType == AudioSystem.STREAM_SYSTEM_ENFORCED) && mCameraSoundForced) {
                         index = mIndexMax;
@@ -8785,9 +8878,15 @@ public class AudioService extends IAudioService.Stub
                     mVolumeChanged.putExtra(AudioManager.EXTRA_PREV_VOLUME_STREAM_VALUE, oldIndex);
                     mVolumeChanged.putExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE_ALIAS,
                             mStreamVolumeAlias[mStreamType]);
+                    //-----rk-code--------//
+                    mVolumeChanged.putExtra("mCurrentChangeVoluemUserId", mCurrentChangeVoluemUserId);
+                    //--------------------//
                     AudioService.sVolumeLogger.enqueue(new VolChangedBroadcastEvent(
                             mStreamType, mStreamVolumeAlias[mStreamType], index));
                     sendBroadcastToAll(mVolumeChanged, mVolumeChangedOptions);
+                    //-----rk-code--------//
+                    mVolumeChanged.removeExtra("mCurrentChangeVoluemUserId");
+                    //--------------------//
                 }
             }
             return changed;
@@ -11374,6 +11473,7 @@ public class AudioService extends IAudioService.Stub
         pw.print("  mNotifAliasRing="); pw.println(mNotifAliasRing);
         pw.print("  mFixedVolumeDevices="); pw.println(dumpDeviceTypes(mFixedVolumeDevices));
         pw.print("  mFullVolumeDevices="); pw.println(dumpDeviceTypes(mFullVolumeDevices));
+        pw.print("  mSyncAjustVolumeDevices="); pw.println(dumpDeviceTypes(mSyncAjustVolumeDevices));
         pw.print("  absolute volume devices="); pw.println(dumpDeviceTypes(
                 getAbsoluteVolumeDevicesWithBehavior(
                         AudioManager.DEVICE_VOLUME_BEHAVIOR_ABSOLUTE)));
@@ -11600,6 +11700,11 @@ public class AudioService extends IAudioService.Stub
             if (isMute) {
                 return false;
             }
+            //-----rk-code-----//
+            if (isPlatformAutomotive()) {
+                return false;
+            }
+            //----------------//
             boolean suppress = false;
             // Intended behavior:
             // 1/ if the stream is not the default UI stream, do not suppress (as it is not involved
@@ -13473,6 +13578,14 @@ public class AudioService extends IAudioService.Stub
             return false;
         }
         return mFullVolumeDevices.contains(deviceType);
+    }
+
+    private boolean isSyncAjustVolumeDevice(int deviceType) {
+        if (deviceType == AudioSystem.DEVICE_OUT_REMOTE_SUBMIX
+                && mRecordMonitor.isLegacyRemoteSubmixActive()) {
+            return false;
+        }
+        return mSyncAjustVolumeDevices.contains(deviceType);
     }
 
     /**

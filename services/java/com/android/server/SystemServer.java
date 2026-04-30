@@ -247,6 +247,14 @@ import java.util.TreeSet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 
+//----------------------rk code---------------------------
+import com.android.server.ebook.EbookService;
+import com.android.server.RkAiManagerService;
+
+import static android.content.RKContext.PLATFORM_AI_MANAGEMENT;
+import static android.content.RKFeatureManager.FEATURE_ROCKCHIP_AI;
+//--------------------------------------------------------
+
 /**
  * Entry point to {@code system_server}.
  */
@@ -452,6 +460,11 @@ public final class SystemServer implements Dumpable {
     // maximum number of binder threads used for system_server
     // will be higher than the system default
     private static final int sMaxBinderThreads = 31;
+
+    //----------------------rk code---------------------------
+    private static final boolean RKEBOOK = "true".equals(
+        SystemProperties.get("ro.rk.ebook_settings"));
+    //--------------------------------------------------------
 
     /**
      * Default theme used by the system context. This is used to style system-provided dialogs, such
@@ -1725,6 +1738,13 @@ public final class SystemServer implements Dumpable {
             mSystemServiceManager.startService(LogcatManagerService.class);
             t.traceEnd();
 
+            //----------------------rk code---------------------------
+            if (RKEBOOK) {
+                t.traceBegin("StartEbookService");
+                ServiceManager.addService(Context.EBOOK_SERVICE,new EbookService(context));
+                t.traceEnd();
+            }
+            //--------------------------------------------------------
         } catch (Throwable e) {
             Slog.e("System", "******************************************");
             Slog.e("System", "************ Failure starting core service");
@@ -2147,7 +2167,27 @@ public final class SystemServer implements Dumpable {
                     Slog.e(TAG, "Failure starting RkAudioSettingManager Service", e);
                 }
             }
-	    //-------------- 
+            if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_ROCKCHIP_RKHANDWRITE)) {
+                Slog.i(TAG, "addService rkhandwrite_management.");
+                try {
+                    ServiceManager.addService("rkhandwrite_management",
+                            new RkHandWriteManagementService(context));
+                } catch (Throwable e) {
+                    Slog.e(TAG, "Failure starting RkHandWriteManagement Service", e);
+                }
+            }
+            if (mPackageManager.hasSystemFeature(FEATURE_ROCKCHIP_AI)) {
+                try {
+                    Slog.i(TAG, "add service: " + PLATFORM_AI_MANAGEMENT);
+                    ServiceManager.addService(PLATFORM_AI_MANAGEMENT,
+                        new RkAiManagerService(context));
+                } catch (Exception e) {
+                    Slog.e(TAG, "Failed to start " + PLATFORM_AI_MANAGEMENT);
+                    e.printStackTrace();
+                }
+            }
+	    //--------------
+
             t.traceBegin("StartNotificationManager");
             mSystemServiceManager.startService(NotificationManagerService.class);
             SystemNotificationChannels.removeDeprecated(context);

@@ -3007,6 +3007,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         return audioService;
     }
 
+    //-----------------------rk code----------
+    public void openRkProjectorAiDialog() {
+        if("true".equals(SystemProperties.get("persist.sys.settings.ai_lab" ,"false"))) {
+            ComponentName component = new ComponentName("com.android.tv.settings",
+                                  "com.android.tv.settings.ai_lab.AiLabActivity");
+            Intent intent = new Intent();
+            intent.setComponent(component);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            mContext.startActivity(intent);
+        }
+    }
+    //---------------------------------------
+
     boolean keyguardOn() {
         return isKeyguardShowingAndNotOccluded() || inKeyguardRestrictedKeyInputMode();
     }
@@ -3151,6 +3165,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         final int deviceId = event.getDeviceId();
         final boolean firstDown = down && repeatCount == 0;
 
+        //-----------------------rk code----------
+        boolean isBox = "box".equals(SystemProperties.get("ro.target.product"));
+	//----------------------------------------
+
         // Cancel any pending meta actions if we see any other keys being pressed between the
         // down of the meta key and its corresponding up.
         if (mPendingMetaAction && !KeyEvent.isMetaKey(keyCode)) {
@@ -3171,11 +3189,25 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
 
         switch (keyCode) {
+            //-----------------------rk code----------
+            case KeyEvent.KEYCODE_SETTINGS:
+                if(isBox && down){
+                   openRkProjectorAiDialog();
+                }
+                break;
+            //----------------------------------------
             case KeyEvent.KEYCODE_HOME:
                 return handleHomeShortcuts(displayId, focusedToken, event);
             case KeyEvent.KEYCODE_MENU:
                 // Hijack modified menu keys for debugging features
                 final int chordBug = KeyEvent.META_SHIFT_ON;
+
+                //-----------------------rk code----------
+                if (isBox && !keyguardOn && down && repeatCount == 20) {
+                    openRkProjectorAiDialog();
+                    return true;
+                }
+                //----------------------------------------
 
                 if (mEnableShiftMenuBugReports && firstDown
                         && (metaState & chordBug) == chordBug) {
@@ -3218,7 +3250,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 }
                 break;
             case KeyEvent.KEYCODE_I:
-                if (firstDown && event.isMetaPressed()) {
+                if (firstDown && event.isMetaPressed() && isUserSetupComplete() && !keyguardOn) {
                     showSystemSettings();
                     logKeyboardSystemsEvent(event, KeyboardLogEvent.LAUNCH_SYSTEM_SETTINGS);
                     return true;
@@ -4262,6 +4294,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         boolean isWakeKey = (policyFlags & WindowManagerPolicy.FLAG_WAKE) != 0
                 || event.isWakeKey();
 
+        //-----------------------rk code----------
+        boolean isBox = "box".equals(SystemProperties.get("ro.target.product"));
+        if(isBox)
+           isWakeKey=false;
+        //----------------------------------------
+
         if (!mSystemBooted) {
             // If we have not yet booted, don't let key events do anything.
             // Exception: Wake and power key events are forwarded to PowerManager to allow it to
@@ -4306,9 +4344,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         // Basic policy based on interactive state.
         int result;
-	//-----------------------rk code----------
-	boolean isBox = "box".equals(SystemProperties.get("ro.target.product"));
-	//----------------------------------------
         if (interactive || (isInjected && !isWakeKey)) {
             // When the device is interactive or the key is injected pass the
             // key to the application.
@@ -4899,7 +4934,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     @Override
     public int interceptMotionBeforeQueueingNonInteractive(int displayId, long whenNanos,
             int policyFlags) {
-        if ((policyFlags & FLAG_WAKE) != 0) {
+        //-----------------------rk code----------
+        boolean isBox = "box".equals(SystemProperties.get("ro.target.product"));
+        //----------------------------------------
+        if ((policyFlags & FLAG_WAKE) != 0 && !isBox) {
             if (wakeUp(whenNanos / 1000000, mAllowTheaterModeWakeFromMotion,
                     PowerManager.WAKE_REASON_WAKE_MOTION, "android.policy:MOTION")) {
                 return 0;
@@ -4913,7 +4951,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         // If we have not passed the action up and we are in theater mode without dreaming,
         // there will be no dream to intercept the touch and wake into ambient.  The device should
         // wake up in this case.
-        if (isTheaterModeEnabled() && (policyFlags & FLAG_WAKE) != 0) {
+        if (isTheaterModeEnabled() && (policyFlags & FLAG_WAKE) != 0 && !isBox) {
             wakeUp(whenNanos / 1000000, mAllowTheaterModeWakeFromMotionWhenNotDreaming,
                     PowerManager.WAKE_REASON_WAKE_MOTION, "android.policy:MOTION");
         }

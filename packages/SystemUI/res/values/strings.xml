@@ -2691,6 +2691,35 @@
     <string name="controls_menu_add">Add controls</string>
     <!-- Controls menu, edit [CHAR_LIMIT=30] -->
     <string name="controls_menu_edit">Edit controls</string>
+
+    <!--     rk code begin     -->
+    <string name="ebook_accessibility_refresh">Refresh</string>
+    <string name="ebook_accessibility_switch_mode">Switch mode</string>
+    <string name="ebook_accessibility_menu">Ebook menu</string>
+    <string name="ebook_animation_setting">Animation Setting</string>
+    <string name="ebook_refresh_setting">Refresh Setting</string>
+    <string name="ebook_refresh_mode">Mode</string>
+    <string name="ebook_common_mode">Common</string>
+    <string name="ebook_auto_mode">Auto</string>
+    <string name="ebook_a2_mode">A2</string>
+    <string name="ebook_a2_dither_mode">A2 Dither</string>
+    <string name="ebook_du_mode">DU</string>
+    <string name="ebook_du_4_mode">DU4</string>
+    <string name="ebook_refresh_mode_normal">NORMAL</string>
+    <string name="ebook_refresh_mode_regal">REGAL</string>
+    <string name="ebook_refresh_mode_fast">FAST</string>
+    <string name="ebook_refresh_mode_high_speed">H_SPEED</string>
+    <string name="ebook_refresh_mode_top_speed">T_SPEED</string>
+    <string name="ebook_refresh_frequency">Refresh Frequency</string>
+    <string name="ebook_dialog_not_allow">Not allow to start config in current page</string>
+    <string name="ebook_color_cfg">Color Setting</string>
+    <string name="ebook_color_dep">color depth</string>
+    <string name="ebook_contrast">contrast</string>
+    <string name="ebook_saturation">saturation</string>
+    <string name="ebook_brightness">brightness</string>
+    <string name="ebook_reset">reset</string>
+    <!--     rk code end     -->
+
     <!-- Controls menu, add another app [CHAR LIMIT=30] -->
     <string name="controls_menu_add_another_app">Add app</string>
     <!-- Controls menu, remove app [CHAR_LIMIT=30] -->

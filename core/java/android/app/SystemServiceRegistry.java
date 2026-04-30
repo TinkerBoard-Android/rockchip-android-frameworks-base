@@ -256,6 +256,15 @@ import com.android.internal.util.Preconditions;
 import java.util.Map;
 import java.util.Objects;
 
+//----------------------rk code---------------------------
+import android.content.RKContext;
+import android.os.IEbookManager;
+import android.os.EbookManager;
+import android.os.RkAiManager;
+
+import static android.content.RKFeatureManager.FEATURE_ROCKCHIP_AI;
+//--------------------------------------------------------
+
 /**
  * Manages all of the system services that can be returned by {@link Context#getSystemService}.
  * Used by {@link ContextImpl}.
@@ -580,6 +589,21 @@ public final class SystemServiceRegistry {
                                     com.android.internal.R.style.Theme_DeviceDefault_Light_Dialog)),
                     ctx.mMainThread.getHandler());
             }});
+
+        //----------------------rk code---------------------------
+        registerService(Context.EBOOK_SERVICE, EbookManager.class,
+                new CachedServiceFetcher<EbookManager>() {
+            @Override
+            public EbookManager createService(ContextImpl ctx) {
+                IBinder b = ServiceManager.getService(Context.EBOOK_SERVICE);
+                IEbookManager service = IEbookManager.Stub.asInterface(b);
+                if (service == null) {
+                    Log.wtf(TAG, "Failed to get Ebook manager service.");
+                }
+                return new EbookManager(ctx.getOuterContext(),
+                        service, ctx.mMainThread.getHandler());
+            }});
+        //--------------------------------------------------------
 
         registerService(Context.PEOPLE_SERVICE, PeopleManager.class,
                 new CachedServiceFetcher<PeopleManager>() {
@@ -1566,6 +1590,20 @@ public final class SystemServiceRegistry {
                         return SharedConnectivityManager.create(ctx);
                     }
                 });
+
+        //-----------------------rk code----------
+        registerService(RKContext.PLATFORM_AI_MANAGEMENT, RkAiManager.class,
+                new CachedServiceFetcher<RkAiManager>() {
+                    @Override
+                    public RkAiManager createService(ContextImpl ctx) {
+                        if (ctx.getPackageManager().hasSystemFeature(FEATURE_ROCKCHIP_AI)) {
+                            Slog.i(TAG, "createService for Rk AI");
+                            return new RkAiManager(ctx.getOuterContext());
+                        }
+                        return null;
+                    }
+                });
+        //----------------------------------------
 
         sInitializing = true;
         try {

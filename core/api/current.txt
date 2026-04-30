@@ -10386,6 +10386,7 @@ package android.content {
     field public static final String DOMAIN_VERIFICATION_SERVICE = "domain_verification";
     field public static final String DOWNLOAD_SERVICE = "download";
     field public static final String DROPBOX_SERVICE = "dropbox";
+    field public static final String EBOOK_SERVICE = "ebook";
     field public static final String EUICC_SERVICE = "euicc";
     field public static final String FILE_INTEGRITY_SERVICE = "file_integrity";
     field public static final String FINGERPRINT_SERVICE = "fingerprint";
@@ -12618,6 +12619,7 @@ package android.content.pm {
     field public static final String EXTRA_VERIFICATION_ID = "android.content.pm.extra.VERIFICATION_ID";
     field public static final String EXTRA_VERIFICATION_RESULT = "android.content.pm.extra.VERIFICATION_RESULT";
     field public static final String FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS = "android.software.activities_on_secondary_displays";
+    field public static final String FEATURE_APP_FOCUS = "rockchip.software.software_remote";
     field public static final String FEATURE_APP_WIDGETS = "android.software.app_widgets";
     field public static final String FEATURE_AUDIO_LOW_LATENCY = "android.hardware.audio.low_latency";
     field public static final String FEATURE_AUDIO_OUTPUT = "android.hardware.audio.output";
@@ -19581,13 +19583,20 @@ package android.hardware.display {
     method public android.view.Display[] getDisplays(String);
     method @NonNull public android.hardware.display.HdrConversionMode getHdrConversionMode();
     method public int getMatchContentFrameRateUserPreference();
+    method public int getOverlayDisplay(int);
+    method public void mirrorDisplay(int, int);
     method public void registerDisplayListener(android.hardware.display.DisplayManager.DisplayListener, android.os.Handler);
+    method public void resetOverlayDisplay(int);
+    method public void swapDisplay(int, int);
     method public void unregisterDisplayListener(android.hardware.display.DisplayManager.DisplayListener);
     field public static final String DISPLAY_CATEGORY_PRESENTATION = "android.hardware.display.category.PRESENTATION";
     field public static final int MATCH_CONTENT_FRAMERATE_ALWAYS = 2; // 0x2
     field public static final int MATCH_CONTENT_FRAMERATE_NEVER = 0; // 0x0
     field public static final int MATCH_CONTENT_FRAMERATE_SEAMLESSS_ONLY = 1; // 0x1
     field public static final int MATCH_CONTENT_FRAMERATE_UNKNOWN = -1; // 0xffffffff
+    field public static final int MODE_MIRROR = 1; // 0x1
+    field public static final int MODE_RESET = 0; // 0x0
+    field public static final int MODE_SWAP = 2; // 0x2
     field public static final int VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR = 16; // 0x10
     field public static final int VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY = 8; // 0x8
     field public static final int VIRTUAL_DISPLAY_FLAG_PRESENTATION = 2; // 0x2
@@ -21695,6 +21704,7 @@ package android.media {
     method public void setVolume(float);
     method public void startAudioPreview();
     method public void stopAudioPreview();
+    field public static final int HDMIIN_SESSION_ID = 32761; // 0x7ff9
   }
 
   public class AudioProfile implements android.os.Parcelable {
@@ -33177,6 +33187,31 @@ package android.os {
     method public long getTimeMillis();
     method public void writeToParcel(android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.os.DropBoxManager.Entry> CREATOR;
+  }
+
+  public class EbookManager {
+    method public int getBrightness();
+    method public int getColorDep();
+    method public int getContrast();
+    method public int getFullModeCnt();
+    method public int getRefreshMode();
+    method public int getSaturation();
+    method public int init();
+    method public void sendOneFullFrame();
+    method public boolean setBrightness(int);
+    method public boolean setColorDep(int);
+    method public boolean setContrast(int);
+    method public void setFullModeCnt(int);
+    method public void setRefreshMode(int);
+    method public boolean setSaturation(int);
+  }
+
+  public class EbookManager.EbookRefreshMode {
+    field public static final int EPD_A2 = 12; // 0xc
+    field public static final int EPD_A2_FAST = 13; // 0xd
+    field public static final int EPD_DU = 14; // 0xe
+    field public static final int EPD_PART_GC16 = 7; // 0x7
+    field public static final int EPD_PART_GLR16 = 9; // 0x9
   }
 
   public class Environment {

@@ -71,11 +71,11 @@ class RkDisplayDeviceManagementService extends IRkDisplayDeviceManagementService
     private Context mContext;
 
     class DisplaydResponseCode {
-        public static final int InterfaceListResult        = 110;
-        public static final int ModeListResult            = 111;
-        public static final int CommandOkay                = 200;
+        public static final int InterfaceListResult     = 110;
+        public static final int ModeListResult          = 111;
+        public static final int CommandOkay             = 200;
         public static final int OperationFailed         = 400;
-        public static final int InterfaceChange            = 600;
+        public static final int InterfaceChange         = 600;
     }
 
     /**
@@ -266,5 +266,225 @@ class RkDisplayDeviceManagementService extends IRkDisplayDeviceManagementService
 
     public boolean setAiImageQualityLabMode(boolean enable) {
         return mdrmModes.setAiImageQualityLabMode(enable);
+    }
+
+    public int setPqEnable(boolean enable) {
+        return mdrmModes.setPqEnable(enable);
+    }
+
+    public void setSWBrightness(int display, int brightness) {
+        mdrmModes.setSWBrightness(display, brightness);
+    }
+
+    public int getSWBrightness(int display) {
+        return mdrmModes.getSWBrightness(display);
+    }
+
+    public void setSWContrast(int display, int contrast) {
+        mdrmModes.setSWContrast(display, contrast);
+    }
+
+    public int getSWContrast(int display) {
+        return mdrmModes.getSWContrast(display);
+    }
+
+    public void setSWSaturation(int display, int saturation) {
+        mdrmModes.setSWSaturation(display, saturation);
+    }
+
+    public int getSWSaturation(int display) {
+        return mdrmModes.getSWSaturation(display);
+    }
+
+    public int setSharpEnable(boolean enable) {
+        return mdrmModes.setSharpEnable(enable);
+    }
+
+    public void setSharpness(int display, int sharpness) {
+        mdrmModes.setSharpness(display, sharpness);
+    }
+
+    public int getSharpness(int display) {
+        return mdrmModes.getSharpness(display);
+    }
+
+    public void setSWHue(int display, int hue) {
+        mdrmModes.setSWHue(display, hue);
+    }
+
+    public int getSWHue(int display) {
+       return mdrmModes.getSWHue(display);
+    }
+
+    public int setAcmEnable(boolean enable) {
+        return mdrmModes.setAcmEnable(enable);
+    }
+
+    public boolean getAcmEnable() {
+        return mdrmModes.getAcmEnable();
+    }
+
+    public boolean setHDRVividEnabled(String mode) {
+        return mdrmModes.setHDRVividEnabled(mode);
+    }
+
+    public String getHDRVividStatus() {
+        return mdrmModes.getHDRVividStatus();
+    }
+
+    public String getHDRVividCurrentBrightness() {
+        return mdrmModes.getHDRVividCurrentBrightness();
+    }
+
+    public boolean setHDRVividMaxBrightness(String selectBrightness) {
+        return mdrmModes.setHDRVividMaxBrightness(selectBrightness);
+    }
+
+    public String getHDRVividCapacity() {
+        return mdrmModes.getHDRVividCapacity();
+    }
+
+    public boolean setHDRVividCapacity(String capacity) {
+        return mdrmModes.setHDRVividCapacity(capacity);
+    }
+
+    public void setRGain(int display, int rgain) {
+        mdrmModes.setRGain(display, rgain);
+    }
+
+    public int getRGain(int display) {
+        return mdrmModes.getRGain(display);
+    }
+
+    public void setGGain(int display, int ggain) {
+        mdrmModes.setGGain(display, ggain);
+    }
+
+    public int getGGain(int display) {
+        return mdrmModes.getGGain(display);
+    }
+
+    public void setBGain(int display, int bgain) {
+        mdrmModes.setBGain(display, bgain);
+    }
+
+    public int getBGain(int display) {
+        return mdrmModes.getBGain(display);
+    }
+
+    public int setWhiteBalance(int display, int rgain, int ggain, int bgain) {
+        return mdrmModes.setWhiteBalance(display, rgain, ggain, bgain);
+    }
+
+    public int setDciEnable(boolean enable) {
+        return mdrmModes.setDciEnable(enable);
+    }
+
+    public boolean getDciEnable() {
+        return mdrmModes.getDciEnable();
+    }
+
+    public boolean getSharpEnable() {
+        return mdrmModes.getSharpEnable();
+    }
+
+    public boolean getPqEnable() {
+        return mdrmModes.getPqEnable();
+    }
+
+    public int setBCSHMode(int display, int index) {
+        return mdrmModes.setBCSHMode(display, index);
+    }
+
+    public int setWhiteBalanceMode(int display, int index) {
+        return mdrmModes.setWhiteBalanceMode(display, index);
+    }
+
+    public int setAcmMode(int display, int index) {
+        return mdrmModes.setAcmMode(display, index);
+    }
+
+    public int setDciMode(int display, int index) {
+        return mdrmModes.setDciMode(display, index);
+    }
+
+    public int setSharpMode(int display, int index) {
+        return mdrmModes.setSharpMode(display, index);
+    }
+
+    public int setGammaMode(int display, int index) {
+        return mdrmModes.setGammaMode(display, index);
+    }
+
+    public int set3DLutMode(int display, int index) {
+        return mdrmModes.set3DLutMode(display, index);
+    }
+
+    public int getBCSHMode(int display) {
+        return mdrmModes.getBCSHMode(display);
+    }
+
+    public int getWhiteBalanceMode(int display) {
+        return mdrmModes.getWhiteBalanceMode(display);
+    }
+
+    public int getAcmMode(int display) {
+        return mdrmModes.getAcmMode(display);
+    }
+
+    public int getDciMode(int display) {
+        return mdrmModes.getDciMode(display);
+    }
+
+    public int getSharpMode(int display) {
+        return mdrmModes.getSharpMode(display);
+    }
+
+    public int getGammaMode(int display) {
+        return mdrmModes.getGammaMode(display);
+    }
+
+    public int get3DLutMode(int display) {
+        return mdrmModes.get3DLutMode(display);
+    }
+
+    public int setPresetBcsh(int display, int path, int index, int brightness, int contrast, int saturation, int hue) {
+        return mdrmModes.setPresetBcsh(display, path, index, brightness, contrast, saturation, hue);
+    }
+
+    public int setPresetWhiteBalance(int display, int path, int index, int rgain, int ggain, int bgain) {
+        return mdrmModes.setPresetWhiteBalance(display, path, index, rgain, ggain, bgain);
+    }
+
+    public int setPresetGamma(int display, int path, int index, int size, int[] r, int[] g, int[] b) {
+        return mdrmModes.setPresetGamma(display, path, index, size, r, g, b);
+    }
+
+    public int setPreset3DLut(int display, int path, int index, int size, int[] r, int[] g, int[] b) {
+        return mdrmModes.setPreset3DLut(display, path, index, size, r, g, b);
+    }
+
+    public int[] getPresetBcsh(int display, int path, int index) {
+        return mdrmModes.getPresetBcsh(display, path, index);
+    }
+
+    public int[] getPresetWhiteBalance(int display, int path, int index) {
+        return mdrmModes.getPresetWhiteBalance(display, path, index);
+    }
+
+    public int[] getPresetGamma(int display, int path, int index) {
+        return mdrmModes.getPresetGamma(display, path, index);
+    }
+
+    public int[] getPreset3DLut(int display, int path, int index) {
+        return mdrmModes.getPreset3DLut(display, path, index);
+    }
+    
+    public int setAiPqEnable(boolean aisd, boolean aisr, boolean aimemc, boolean aidc) {
+        return mdrmModes.setAiPqEnable(aisd, aisr, aimemc, aidc);
+    }
+
+    public boolean[] getAiPqEnable() {
+        return mdrmModes.getAiPqEnable();
     }
 }

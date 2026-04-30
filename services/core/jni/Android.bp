@@ -99,15 +99,23 @@ cc_library_static {
         "com_android_server_PersistentDataBlockService.cpp",
         "com_android_server_am_LowMemDetector.cpp",
         "com_android_server_pm_PackageManagerShellCommandDataLoader.cpp",
+        "com_android_server_ebook_EbookService.cpp",
         "com_android_server_sensor_SensorService.cpp",
         "com_android_server_wm_TaskFpsCallbackController.cpp",
         "rkbox/rklog.cpp",
         "com_android_server_RKBoxService.cpp",
         "com_android_server_rkdisplay_RkDisplayModes.cpp",
         "com_android_server_audio_RkAudioSetting.cpp",
+        //-----rk-code-----
+        "com_android_server_wm_DisplayAnimation.cpp",
+        "com_android_server_RkHandWriteManagementService.cpp",
+        //-----------------
         "onload.cpp",
         ":lib_cachedAppOptimizer_native",
         ":lib_gameManagerService_native",
+        //-----------------------rk code----------
+        "com_android_server_RkAiManagerService.cpp",
+        //----------------------------------------
     ],
 
     include_dirs: [
@@ -120,6 +128,7 @@ cc_library_static {
         //-----------------------rk code----------
         "hardware/rockchip/libhardware_rockchip/include/",
         "vendor/rockchip/hardware/interfaces",
+        "frameworks/base/packages/DisplayAnimation",
         //----------------------------------------
     ],
 
@@ -195,6 +204,7 @@ cc_defaults {
         "libpsi",
         "libdataloader",
         "libincfs",
+        "libjnigraphics",
         "android.hardware.audio.common@2.0",
         "android.media.audio.common.types-V1-ndk",
         "android.hardware.broadcastradio@1.0",
@@ -248,6 +258,9 @@ cc_defaults {
         "rockchip.hardware.tv.input-V1-ndk",
         "rockchip.hardware.tv.input@1.0",
         "librksoundsetting",
+        "libdisplay-animation",
+        "libmedia",
+        "audioflinger-aidl-cpp",
         //----------------------------------------
     ],
 
