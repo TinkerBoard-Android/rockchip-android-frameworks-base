@@ -4000,5 +4000,7 @@
   <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_SYSTEM_VENDOR_INTELLIGENCE_ROLE_ENABLED)
        @hide @SystemApi -->
   <public type="string" name="config_systemVendorIntelligence" id="0x0104004b" />
+  <!-- The name of the package that will hold the home role by default. -->
+  <public type="string" name="config_defaultHome" id="0x0104004c" />
 
 </resources>
