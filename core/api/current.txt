@@ -2603,6 +2603,7 @@ package android {
     field public static final int VideoView_error_title = 17039378; // 0x1040012
     field public static final int autofill = 17039386; // 0x104001a
     field public static final int cancel = 17039360; // 0x1040000
+    field public static final int config_defaultHome = 17039436; // 0x104004c
     field public static final int copy = 17039361; // 0x1040001
     field public static final int copyUrl = 17039362; // 0x1040002
     field public static final int cut = 17039363; // 0x1040003
