@@ -7117,6 +7117,7 @@ public class AudioService extends IAudioService.Stub
                 if (streamState.mIsMuted && ((!isStreamAffectedByMute(streamType) &&
                         !isStreamMutedByRingerOrZenMode(streamType)) || mUseFixedVolume)) {
                     streamState.mIsMuted = false;
+                    streamState.persistMuteState(false);
                 }
             }
             if (cacheGetStreamVolume()) {
@@ -8904,9 +8905,20 @@ public class AudioService extends IAudioService.Stub
             // As for VSS, mute shall apply minIndex to all devices found in IndexMap and default.
             if (changed) {
                 mIsMuted = muted;
+                persistMuteState(muted);
                 applyAllVolumes(false /*userSwitch*/);
             }
             return changed;
+        }
+
+        private void persistMuteState(boolean state) {
+            if (mUseFixedVolume) {
+                return;
+            }
+            mSettings.putSystemIntForUser(mContentResolver,
+                    mSettingName + "_mute",
+                    state ? 1 : 0,
+                    getVolumePersistenceUserId());
         }
 
         public boolean isMuted() {
@@ -9212,6 +9224,10 @@ public class AudioService extends IAudioService.Stub
                     mIndexMap.put(AudioSystem.DEVICE_OUT_DEFAULT, mIndexMax);
                     return;
                 }
+                // restore the persisted explicit mute state (independent of the
+                // persisted volume index, see persistMuteState())
+                mIsMuted = mSettings.getSystemIntForUser(mContentResolver,
+                        mSettingName + "_mute", 0, getVolumePersistenceUserId()) != 0;
                 for (int device : AudioSystem.DEVICE_OUT_ALL_SET) {
                     // retrieve current volume for device
                     // if no volume stored for current volume group and device, use default volume
@@ -9609,6 +9625,12 @@ public class AudioService extends IAudioService.Stub
                     return;
                 }
 
+                // restore the persisted explicit mute state (independent of the
+                // persisted volume index, see persistMuteState())
+                if (hasValidSettingsName()) {
+                    mIsMuted = mSettings.getSystemIntForUser(mContentResolver,
+                            mVolumeIndexSettingName + "_mute", 0, UserHandle.USER_CURRENT) != 0;
+                }
                 for (int device : AudioSystem.DEVICE_OUT_ALL_SET) {
 
                     // retrieve current volume for device
@@ -10077,6 +10099,7 @@ public class AudioService extends IAudioService.Stub
                         return false;
                     }
                     mIsMuted = state;
+                    persistMuteState(state);
                     if (apply) {
                         doMute();
                     }
@@ -10091,6 +10114,16 @@ public class AudioService extends IAudioService.Stub
             }
 
             return changed;
+        }
+        
+        private void persistMuteState(boolean state) {
+            if (mUseFixedVolume || !hasValidSettingsName()) {
+                return;
+            }
+            mSettings.putSystemIntForUser(mContentResolver,
+                    mVolumeIndexSettingName + "_mute",
+                    state ? 1 : 0,
+                    UserHandle.USER_CURRENT);
         }
 
         public void doMute() {
