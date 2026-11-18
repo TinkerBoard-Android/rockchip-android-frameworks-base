@@ -35,7 +35,6 @@
    <dimen name="pc_mode_calendar_panel_width">220dp</dimen>
    <dimen name="pc_mode_calendar_panel_height">320dp</dimen>
    <dimen name="notification_item_height">90dp</dimen>
-   <dimen name="notification_max_height">144dp</dimen>
 
    <dimen name="highlight_corner_radius">8dp</dimen>
 
