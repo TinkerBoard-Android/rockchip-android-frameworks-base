@@ -1133,7 +1133,7 @@ public class DisplayRotation {
         } else if (orientation == ActivityInfo.SCREEN_ORIENTATION_LOCKED) {
             // Application just wants to remain locked in the last rotation.
             preferredRotation = lastRotation;
-        } else if (!mSupportAutoRotation) {
+        } /*else if (!mSupportAutoRotation) {
             if (mFixedToUserRotation == IWindowManager.FIXED_TO_USER_ROTATION_IF_NO_AUTO_ROTATION) {
                 preferredRotation = mUserRotation;
             } else {
@@ -1141,7 +1141,7 @@ public class DisplayRotation {
                 // the sensor and any rotation lock settings.
                 preferredRotation = -1;
             }
-        } else if (((mUserRotationMode == WindowManagerPolicy.USER_ROTATION_FREE
+        } */else if (((mUserRotationMode == WindowManagerPolicy.USER_ROTATION_FREE
                             || isTabletopAutoRotateOverrideEnabled())
                         && (orientation == ActivityInfo.SCREEN_ORIENTATION_USER
                                 || orientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
